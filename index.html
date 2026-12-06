@@ -1,0 +1,2741 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>课堂点名系统</title>
+  <style>
+    /* ==========================================================================
+       1. 设计规范与配色变量 (Full-Screen Bright Teaching Workspace)
+       ========================================================================== */
+    :root {
+      --bg-main: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --border-subtle: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --border-focus: #4f46e5;
+
+      --accent-primary: #4f46e5;
+      --accent-primary-hover: #4338ca;
+      --accent-violet: #6366f1;
+      --accent-emerald: #10b981;
+      --accent-amber: #d97706;
+      --accent-rose: #e11d48;
+
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-subtle: #64748b;
+
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --radius-xl: 18px;
+
+      --shadow-card: 0 2px 10px rgba(15, 23, 42, 0.05);
+      --shadow-btn: 0 3px 10px rgba(79, 70, 229, 0.28);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* 全屏铺满容器：去除左右留空，适配各种教室大屏与宽屏显示器 */
+    .app-container {
+      width: 100%;
+      max-width: none;
+      min-height: 100vh;
+      padding: 12px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      flex: 1;
+    }
+
+    /* ==========================================================================
+       2. 顶部栏 (Header)
+       ========================================================================== */
+    .app-header {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 12px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: var(--shadow-card);
+    }
+
+    .brand-section {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      background: linear-gradient(135deg, var(--accent-primary), var(--accent-violet));
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow-btn);
+      flex-shrink: 0;
+    }
+
+    .brand-icon svg {
+      width: 22px;
+      height: 22px;
+      fill: none;
+      stroke: #ffffff;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .brand-title-group h1 {
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--text-main);
+      letter-spacing: 0.4px;
+    }
+
+    .brand-title-group p {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .header-info-section {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .info-badge {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 6px 12px;
+      font-size: 13px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .info-badge strong {
+      color: var(--text-main);
+      font-weight: 700;
+    }
+
+    .info-badge .count-highlight {
+      color: var(--accent-primary);
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .auth-badge-btn {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      user-select: none;
+    }
+
+    .auth-badge-btn.locked {
+      color: var(--text-muted);
+    }
+
+    .auth-badge-btn.locked:hover {
+      background: #e2e8f0;
+      color: var(--text-main);
+      border-color: var(--accent-amber);
+    }
+
+    .auth-badge-btn.unlocked {
+      background: #ecfdf5;
+      color: #059669;
+      border-color: #a7f3d0;
+    }
+
+    .auth-badge-btn.unlocked:hover {
+      background: #fff1f2;
+      color: var(--accent-rose);
+      border-color: #fecdd3;
+    }
+
+    .auth-badge-btn svg,
+    .icon-btn svg {
+      width: 15px;
+      height: 15px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+    }
+
+    .icon-btn {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      border-radius: var(--radius-sm);
+      width: 34px;
+      height: 34px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      background: #e2e8f0;
+      color: var(--text-main);
+      border-color: var(--accent-primary);
+    }
+
+    /* ==========================================================================
+       3. 核心抽取舞台 (Main Roll-Call Stage)
+       ========================================================================== */
+    .roll-stage-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-xl);
+      padding: 20px 24px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      flex: 1;
+      min-height: 340px;
+    }
+
+    .config-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .selector-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .selector-label {
+      font-size: 14px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .pill-btn-group {
+      display: flex;
+      gap: 4px;
+      background: var(--bg-subtle);
+      padding: 4px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .pill-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 5px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .pill-btn:hover {
+      color: var(--text-main);
+    }
+
+    .pill-btn.active {
+      background: var(--accent-primary);
+      color: #ffffff;
+    }
+
+    .custom-count-wrapper {
+      display: flex;
+      align-items: center;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .custom-count-btn {
+      background: var(--bg-main);
+      border: none;
+      color: var(--text-muted);
+      width: 30px;
+      height: 32px;
+      cursor: pointer;
+      font-size: 15px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .custom-count-btn:hover {
+      background: #e2e8f0;
+      color: var(--text-main);
+    }
+
+    .custom-count-input {
+      width: 46px;
+      height: 32px;
+      background: transparent;
+      border: none;
+      color: var(--text-main);
+      text-align: center;
+      font-size: 14px;
+      font-weight: 700;
+      outline: none;
+    }
+
+    .custom-count-input::-webkit-outer-spin-button,
+    .custom-count-input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    .stage-status-indicator {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-emerald);
+    }
+
+    .status-dot.active {
+      background: var(--accent-amber);
+    }
+
+    /* 展示舞台：CSS containment 隔离重绘，降低低配电脑 CPU 负担 */
+    .display-arena {
+      flex: 1;
+      min-height: 220px;
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+      border: 1.5px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      contain: layout style;
+      transition: border-color 0.2s ease;
+    }
+
+    .display-arena.rolling {
+      border-color: var(--accent-violet);
+      background: #fafaff;
+    }
+
+    .idle-placeholder {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      color: var(--text-muted);
+      user-select: none;
+    }
+
+    .idle-placeholder svg {
+      width: 48px;
+      height: 48px;
+      stroke: var(--text-subtle);
+      stroke-width: 1.5;
+      fill: none;
+    }
+
+    .idle-placeholder p {
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .idle-shortcut-hint {
+      font-size: 12px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-subtle);
+      padding: 4px 12px;
+      border-radius: var(--radius-sm);
+      color: var(--text-muted);
+    }
+
+    .results-grid {
+      width: 100%;
+      display: grid;
+      gap: 14px;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .results-grid[data-count="1"] {
+      grid-template-columns: minmax(280px, 460px);
+    }
+    .results-grid[data-count="2"] {
+      grid-template-columns: repeat(auto-fit, minmax(240px, 380px));
+    }
+    .results-grid[data-count="3"],
+    .results-grid[data-count="4"] {
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    }
+    .results-grid[data-count="5"],
+    .results-grid[data-count="6"],
+    .results-grid[data-count="7"],
+    .results-grid[data-count="8"],
+    .results-grid[data-count="9"],
+    .results-grid[data-count="10"] {
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    }
+
+    .student-card {
+      background: var(--bg-surface);
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 18px 14px;
+      text-align: center;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .student-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent-violet);
+    }
+
+    .student-card.single-hero {
+      padding: 36px 28px;
+      border-width: 2px;
+      border-color: #818cf8;
+      background: linear-gradient(145deg, #ffffff, #f5f3ff);
+    }
+
+    .student-badge-idx {
+      font-size: 11px;
+      font-weight: 700;
+      color: #6d28d9;
+      background: #ede9fe;
+      padding: 2px 10px;
+      border-radius: 12px;
+      letter-spacing: 0.5px;
+    }
+
+    .student-name-text {
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--text-main);
+      letter-spacing: 1px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .student-card.single-hero .student-name-text {
+      font-size: 56px;
+      font-weight: 800;
+      color: #1e1b4b;
+      letter-spacing: 2px;
+    }
+
+    .student-card.single-hero .student-badge-idx {
+      font-size: 13px;
+      padding: 4px 14px;
+    }
+
+    /* 轻量级滚动状态：不使用 filter: blur()，避免低配显卡掉帧 */
+    .student-card.rolling-item {
+      border-color: var(--accent-primary);
+      background: #faf5ff;
+    }
+
+    .controls-bar {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      padding: 10px 24px;
+      border-radius: var(--radius-md);
+      border: none;
+      cursor: pointer;
+      transition: background-color 0.15s ease, transform 0.15s ease, border-color 0.15s ease;
+      user-select: none;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none !important;
+    }
+
+    .btn svg {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent-primary), var(--accent-violet));
+      color: #ffffff;
+      box-shadow: var(--shadow-btn);
+      min-width: 168px;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, var(--accent-primary-hover), var(--accent-primary));
+      transform: translateY(-1px);
+    }
+
+    .btn-danger {
+      background: linear-gradient(135deg, #e11d48, #be123c);
+      color: #ffffff;
+      min-width: 168px;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: linear-gradient(135deg, #be123c, #9f1239);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: var(--bg-surface);
+      color: #334155;
+      border: 1px solid var(--border-strong);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--bg-main);
+      border-color: var(--accent-primary);
+      color: var(--accent-primary);
+    }
+
+    .btn-outline {
+      background: var(--bg-surface);
+      color: var(--text-muted);
+      border: 1px solid var(--border-strong);
+      font-size: 13px;
+      padding: 7px 14px;
+    }
+
+    .btn-outline:hover:not(:disabled) {
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      border-color: var(--text-muted);
+    }
+
+    .btn-with-lock svg.btn-lock-ico {
+      width: 12px;
+      height: 12px;
+      margin-left: -2px;
+      opacity: 0.85;
+    }
+
+    /* ==========================================================================
+       4. 底部功能管理区 (Tabs Management)
+       ========================================================================== */
+    .management-section {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .tabs-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg-main);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 0 16px;
+    }
+
+    .tabs-nav-group {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .tab-item {
+      padding: 12px 18px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      user-select: none;
+    }
+
+    .tab-item svg {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+    }
+
+    .tab-item:hover {
+      color: var(--text-main);
+    }
+
+    .tab-item.active {
+      color: var(--accent-primary);
+      border-bottom-color: var(--accent-primary);
+      background: var(--bg-surface);
+    }
+
+    .tab-badge {
+      font-size: 11px;
+      background: #e2e8f0;
+      color: var(--text-muted);
+      padding: 2px 7px;
+      border-radius: 10px;
+      font-weight: 700;
+    }
+
+    .tab-content {
+      padding: 16px 20px;
+      display: none;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    .roster-actions-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .quick-add-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      max-width: 440px;
+    }
+
+    .text-input {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      color: var(--text-main);
+      padding: 8px 12px;
+      font-size: 14px;
+      outline: none;
+      width: 100%;
+    }
+
+    .text-input:focus {
+      border-color: var(--border-focus);
+    }
+
+    .roster-filter-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .student-chips-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      max-height: 220px;
+      overflow-y: auto;
+      padding: 12px;
+      background: var(--bg-main);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      contain: layout style;
+    }
+
+    .student-chips-container::-webkit-scrollbar,
+    .history-list-box::-webkit-scrollbar,
+    textarea::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    .student-chips-container::-webkit-scrollbar-thumb,
+    .history-list-box::-webkit-scrollbar-thumb,
+    textarea::-webkit-scrollbar-thumb {
+      background: var(--border-strong);
+      border-radius: 3px;
+    }
+
+    .student-chip {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 5px 10px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-main);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .student-chip:hover {
+      border-color: var(--accent-violet);
+    }
+
+    .chip-serial {
+      font-size: 11px;
+      color: var(--text-subtle);
+    }
+
+    .chip-action-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-subtle);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px;
+      border-radius: 3px;
+    }
+
+    .chip-action-btn:hover {
+      color: var(--text-main);
+      background: var(--bg-subtle);
+    }
+
+    .chip-action-btn.delete:hover {
+      color: var(--accent-rose);
+    }
+
+    .chip-action-btn svg {
+      width: 13px;
+      height: 13px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+    }
+
+    .empty-notice {
+      color: var(--text-subtle);
+      font-size: 13px;
+      padding: 20px;
+      text-align: center;
+      width: 100%;
+    }
+
+    .history-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .history-list-box {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 240px;
+      overflow-y: auto;
+      contain: layout style;
+    }
+
+    .history-item {
+      background: var(--bg-main);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .history-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 150px;
+    }
+
+    .history-badge-round {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent-primary);
+      background: #eef2ff;
+      padding: 3px 8px;
+      border-radius: 4px;
+    }
+
+    .history-time {
+      font-size: 12px;
+      color: var(--text-subtle);
+    }
+
+    .history-names-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      flex: 1;
+    }
+
+    .history-name-tag {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: var(--radius-sm);
+    }
+
+    .backup-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+    }
+
+    .backup-card {
+      background: var(--bg-main);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .backup-card h3 {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .backup-card h3 svg {
+      width: 18px;
+      height: 18px;
+      stroke: var(--accent-primary);
+      fill: none;
+      stroke-width: 2;
+    }
+
+    .backup-card p {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    /* ==========================================================================
+       5. 模态框与轻量通知 (零高耗能模糊滤镜，保障 4GB 内存流畅)
+       ========================================================================== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s ease;
+      padding: 20px;
+    }
+
+    .modal-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-box {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 480px;
+      box-shadow: 0 16px 36px rgba(15, 23, 42, 0.2);
+      transform: translateY(8px);
+      transition: transform 0.15s ease;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .modal-overlay.active .modal-box {
+      transform: translateY(0);
+    }
+
+    .modal-header {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-header h3 {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .modal-close-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-subtle);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px;
+      border-radius: 4px;
+    }
+
+    .modal-close-btn:hover {
+      color: var(--text-main);
+      background: var(--bg-subtle);
+    }
+
+    .modal-close-btn svg {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+    }
+
+    .modal-body {
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-footer {
+      padding: 12px 20px;
+      border-top: 1px solid var(--border-subtle);
+      background: var(--bg-main);
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .textarea-input {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      color: var(--text-main);
+      padding: 10px;
+      font-size: 13px;
+      font-family: inherit;
+      resize: vertical;
+      min-height: 140px;
+      outline: none;
+      width: 100%;
+    }
+
+    .textarea-input:focus {
+      border-color: var(--border-focus);
+    }
+
+    .password-input-group {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .password-input-group .text-input {
+      padding-right: 40px;
+    }
+
+    .toggle-pwd-btn {
+      position: absolute;
+      right: 8px;
+      background: transparent;
+      border: none;
+      color: var(--text-subtle);
+      cursor: pointer;
+      padding: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .toggle-pwd-btn:hover {
+      color: var(--text-main);
+    }
+
+    .toggle-pwd-btn svg {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+    }
+
+    .toast-container {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 2000;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-left: 4px solid var(--accent-primary);
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
+      color: var(--text-main);
+      font-weight: 500;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      pointer-events: auto;
+      transition: opacity 0.2s ease;
+    }
+
+    .toast.success { border-left-color: var(--accent-emerald); }
+    .toast.warning { border-left-color: var(--accent-amber); }
+    .toast.error { border-left-color: var(--accent-rose); }
+
+    .app-footer {
+      text-align: center;
+      padding: 6px 0 4px;
+      font-size: 12px;
+      color: var(--text-subtle);
+    }
+
+    .hidden-file-input {
+      display: none;
+    }
+
+    @media (max-width: 768px) {
+      .app-container {
+        padding: 10px;
+      }
+      .app-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+      }
+      .config-toolbar {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .display-arena {
+        min-height: 180px;
+      }
+      .student-card.single-hero .student-name-text {
+        font-size: 38px;
+      }
+      .controls-bar {
+        width: 100%;
+      }
+      .controls-bar .btn {
+        flex: 1;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+
+    <!-- ======================================================================
+         顶部区域 (Header)
+         ====================================================================== -->
+    <header class="app-header">
+      <div class="brand-section">
+        <div class="brand-icon">
+          <svg viewBox="0 0 24 24">
+            <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
+            <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
+          </svg>
+        </div>
+        <div class="brand-title-group">
+          <h1>课堂点名系统</h1>
+          <p>高三16班</p>
+        </div>
+      </div>
+
+      <div class="header-info-section">
+        <button class="auth-badge-btn locked" id="headerAuthBtn" title="点击解锁/锁定名单管理权限">
+          <svg id="authIconLock" viewBox="0 0 24 24">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+          <svg id="authIconUnlock" viewBox="0 0 24 24" style="display: none;">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 9.9-1"></path>
+          </svg>
+          <span id="authBadgeText">权限：已加锁</span>
+        </button>
+
+        <div class="info-badge">
+          <span>班级总人数</span>
+          <strong class="count-highlight" id="headerTotalCount">0</strong>
+          <span>人</span>
+        </div>
+        <div class="info-badge">
+          <svg style="width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2;" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+          <span id="headerClock">--:--:--</span>
+        </div>
+        <button class="icon-btn" id="btnFullscreen" title="切换全屏显示">
+          <svg id="fsIconEnter" viewBox="0 0 24 24">
+            <polyline points="15 3 21 3 21 9"></polyline>
+            <polyline points="9 21 3 21 3 15"></polyline>
+            <line x1="21" y1="3" x2="14" y2="10"></line>
+            <line x1="3" y1="21" x2="10" y2="14"></line>
+          </svg>
+          <svg id="fsIconExit" viewBox="0 0 24 24" style="display: none;">
+            <polyline points="4 14 10 14 10 20"></polyline>
+            <polyline points="20 10 14 10 14 4"></polyline>
+            <line x1="14" y1="10" x2="21" y2="3"></line>
+            <line x1="3" y1="21" x2="10" y2="14"></line>
+          </svg>
+        </button>
+        <button class="icon-btn" id="audioToggleBtn" title="切换音效提示 (开/关)">
+          <svg id="audioIconOn" viewBox="0 0 24 24">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          </svg>
+          <svg id="audioIconOff" viewBox="0 0 24 24" style="display: none;">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- ======================================================================
+         中间核心区域 (Roll-Call Core Stage)
+         ====================================================================== -->
+    <main class="roll-stage-card">
+      <div class="config-toolbar">
+        <div class="selector-group">
+          <span class="selector-label">单次抽取人数：</span>
+          <div class="pill-btn-group" id="countPillGroup">
+            <button class="pill-btn active" data-count="1">1 人</button>
+            <button class="pill-btn" data-count="2">2 人</button>
+            <button class="pill-btn" data-count="3">3 人</button>
+            <button class="pill-btn" data-count="5">5 人</button>
+            <button class="pill-btn" data-count="10">10 人</button>
+          </div>
+          <div class="custom-count-wrapper">
+            <button class="custom-count-btn" id="btnCountMinus" title="减少1人">-</button>
+            <input type="number" id="customCountInput" class="custom-count-input" value="1" min="1" max="100" title="自定义抽取人数">
+            <button class="custom-count-btn" id="btnCountPlus" title="增加1人">+</button>
+          </div>
+        </div>
+
+        <div class="stage-status-indicator">
+          <span class="status-dot" id="stageStatusDot"></span>
+          <span id="stageStatusText">系统就绪 · 待抽取</span>
+        </div>
+      </div>
+
+      <div class="display-arena" id="displayArena">
+        <div class="idle-placeholder" id="idlePlaceholder">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polygon points="10 8 16 12 10 16 10 8"></polygon>
+          </svg>
+          <p>准备就绪 · 点击下方按钮或按下空格键抽取</p>
+          <span class="idle-shortcut-hint">按键盘 [Space 空格键] 快速开始/停止</span>
+        </div>
+
+        <div class="results-grid" id="resultsGrid" style="display: none;"></div>
+      </div>
+
+      <div class="controls-bar">
+        <button class="btn btn-primary" id="btnMainDraw">
+          <svg viewBox="0 0 24 24" id="btnMainIcon">
+            <polygon points="5 3 19 12 5 21 5 3"></polygon>
+          </svg>
+          <span id="btnMainText">开始抽取 (空格)</span>
+        </button>
+
+        <button class="btn btn-secondary" id="btnRedraw" disabled>
+          <svg viewBox="0 0 24 24">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <polyline points="1 20 1 14 7 14"></polyline>
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+          </svg>
+          <span>重新抽取</span>
+        </button>
+
+        <button class="btn btn-outline" id="btnCopyResult" style="display: none;" title="复制当前抽取的学生名单">
+          <svg viewBox="0 0 24 24">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+          </svg>
+          <span>复制结果</span>
+        </button>
+      </div>
+    </main>
+
+    <!-- ======================================================================
+         底部功能区域 (Tabs: 名单管理 / 历史记录 / 数据备份与安全设置)
+         ====================================================================== -->
+    <section class="management-section">
+      <div class="tabs-header">
+        <div class="tabs-nav-group">
+          <div class="tab-item active" data-tab="tabRoster">
+            <svg viewBox="0 0 24 24">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+            <span>班级名单管理</span>
+            <span class="tab-badge" id="rosterBadgeCount">0</span>
+          </div>
+
+          <div class="tab-item" data-tab="tabHistory">
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+            <span>最近点名记录</span>
+            <span class="tab-badge" id="historyBadgeCount">0</span>
+          </div>
+
+          <div class="tab-item" data-tab="tabData">
+            <svg viewBox="0 0 24 24">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>数据与权限安全</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 选项卡 1：名单管理 -->
+      <div class="tab-content active" id="tabRoster">
+        <div class="roster-actions-row">
+          <div class="quick-add-group">
+            <input type="text" id="inputStudentName" class="text-input" placeholder="输入学生姓名（按回车添加）" maxlength="15">
+            <button class="btn btn-secondary btn-with-lock" id="btnAddStudent">
+              <svg class="btn-lock-ico" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+              <span>添加</span>
+            </button>
+          </div>
+
+          <div class="roster-filter-group">
+            <input type="text" id="inputSearchStudent" class="text-input" style="width: 150px;" placeholder="检索学生...">
+            <button class="btn btn-secondary btn-with-lock" id="btnOpenBatchModal">
+              <svg class="btn-lock-ico" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+              <span>批量导入</span>
+            </button>
+            <button class="btn btn-outline btn-with-lock" id="btnResetRoster">
+              <svg class="btn-lock-ico" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+              <span>恢复默认名单</span>
+            </button>
+            <button class="btn btn-outline btn-with-lock" id="btnClearRoster" style="color: var(--accent-rose);">
+              <svg class="btn-lock-ico" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+              <span>清空名单</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="student-chips-container" id="studentChipsBox"></div>
+      </div>
+
+      <!-- 选项卡 2：点名历史记录 -->
+      <div class="tab-content" id="tabHistory">
+        <div class="history-header-row">
+          <span style="font-size: 13px; color: var(--text-muted);">仅保留本地浏览器历史点名记录（防重复点名参考）</span>
+          <button class="btn btn-outline btn-with-lock" id="btnClearHistory" style="color: var(--accent-rose);">
+            <svg class="btn-lock-ico" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+            <span>清空历史记录</span>
+          </button>
+        </div>
+
+        <div class="history-list-box" id="historyListBox"></div>
+      </div>
+
+      <!-- 选项卡 3：数据管理与权限安全 -->
+      <div class="tab-content" id="tabData">
+        <div class="backup-grid">
+          <div class="backup-card" style="border-color: rgba(99, 102, 241, 0.35); background: #ffffff;">
+            <h3>
+              <svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+              <span>权限管理与密码控制</span>
+            </h3>
+            <p>为防止班级电脑被学生误操作，录入、删除、导入、清空等敏感任务均受管理密码保护。</p>
+            <div style="font-size: 12px; color: var(--text-muted); background: var(--bg-subtle); padding: 8px 12px; border-radius: 6px;">
+              当前状态：<strong id="authStatusDesc" style="color: var(--accent-amber);">已加锁保护</strong> 
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button class="btn btn-secondary" id="btnQuickUnlockToggle">解锁 / 锁定管理权限</button>
+              <button class="btn btn-outline" id="btnOpenChangePwdModal">修改管理密码</button>
+            </div>
+          </div>
+
+          <div class="backup-card">
+            <h3>
+              <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+              <span>导出班级名单 (备份随行)</span>
+            </h3>
+            <p>可将当前班级名单导出为 JSON 文件存入 U 盘。换教室或新电脑时一键载入，无缝同步。</p>
+            <button class="btn btn-secondary" id="btnExportJson">导出为 JSON 文件</button>
+          </div>
+
+          <div class="backup-card">
+            <h3>
+              <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+              <span>导入班级名单 (受权限保护)</span>
+            </h3>
+            <p>从外部 JSON 文件快速载入学生名单。内置数据格式安全校验，替换当前名单前需验证管理密码。</p>
+            <input type="file" id="fileInputJson" class="hidden-file-input" accept=".json">
+            <button class="btn btn-secondary btn-with-lock" id="btnTriggerImportJson">
+              <svg class="btn-lock-ico" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+              <span>选择 JSON 文件导入</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="app-footer">
+      高三16班点名系统2.0<V2 class="0 0"></V2>
+    </footer>
+
+  </div>
+
+  <!-- ======================================================================
+       模态框：管理员权限密码验证
+       ====================================================================== -->
+  <div class="modal-overlay" id="modalAuthPassword">
+    <div class="modal-box" style="max-width: 400px;">
+      <div class="modal-header">
+        <h3>
+          <svg style="width: 18px; height: 18px; stroke: var(--accent-amber); fill: none; stroke-width: 2;" viewBox="0 0 24 24">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+          <span>管理员权限验证</span>
+        </h3>
+        <button class="modal-close-btn" data-close="modalAuthPassword">
+          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size: 13px; color: var(--text-muted); line-height: 1.5;">
+          当前操作属于敏感管理任务，请输入管理密码解锁：
+        </p>
+        <div class="password-input-group">
+          <input type="password" id="inputAuthPassword" class="text-input" placeholder="请输入管理密码" maxlength="20">
+          <button type="button" class="toggle-pwd-btn" id="btnToggleAuthPwdEye" title="显示/隐藏密码">
+            <svg id="eyeIconOpen" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            <svg id="eyeIconClosed" viewBox="0 0 24 24" style="display: none;"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+          </button>
+        </div>
+        <label style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-muted); cursor: pointer;">
+          <input type="checkbox" id="checkKeepUnlocked" checked>
+          <span>验证成功后本次访问保持解锁状态</span>
+        </label>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" data-close="modalAuthPassword">取消</button>
+        <button class="btn btn-primary" id="btnConfirmAuthPassword">验证并继续</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       模态框：修改管理密码
+       ====================================================================== -->
+  <div class="modal-overlay" id="modalChangePassword">
+    <div class="modal-box" style="max-width: 420px;">
+      <div class="modal-header">
+        <h3>修改管理权限密码</h3>
+        <button class="modal-close-btn" data-close="modalChangePassword">
+          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div>
+          <label style="font-size: 12px; color: var(--text-muted); display: block; margin-bottom: 4px;">当前原密码：</label>
+          <input type="password" id="inputOldPassword" class="text-input" placeholder="输入当前管理密码" maxlength="20">
+        </div>
+        <div>
+          <label style="font-size: 12px; color: var(--text-muted); display: block; margin-bottom: 4px;">新密码：</label>
+          <input type="password" id="inputNewPassword" class="text-input" placeholder="输入新密码 (至少 4 位)" maxlength="20">
+        </div>
+        <div>
+          <label style="font-size: 12px; color: var(--text-muted); display: block; margin-bottom: 4px;">再次确认新密码：</label>
+          <input type="password" id="inputConfirmNewPassword" class="text-input" placeholder="再次输入新密码" maxlength="20">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" data-close="modalChangePassword">取消</button>
+        <button class="btn btn-primary" id="btnSaveNewPassword">保存新密码</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       模态框：批量导入学生名单
+       ====================================================================== -->
+  <div class="modal-overlay" id="modalBatchImport">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>批量导入学生名单</h3>
+        <button class="modal-close-btn" data-close="modalBatchImport">
+          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size: 13px; color: var(--text-muted);">
+          请在下方粘贴学生名单，支持<strong>每行一个名字</strong>，或者以空格、逗号分隔：
+        </p>
+        <textarea id="textareaBatchNames" class="textarea-input" placeholder="例如：
+张伟
+王芳
+李娜
+刘洋
+陈杰"></textarea>
+        <div style="display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--text-muted);">
+          <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+            <input type="checkbox" id="checkAppendMode" checked>
+            <span>保留当前已有学生（勾选为追加，未勾选为替换覆盖）</span>
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" data-close="modalBatchImport">取消</button>
+        <button class="btn btn-primary" id="btnConfirmBatchImport">确认导入</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       模态框：编辑学生姓名
+       ====================================================================== -->
+  <div class="modal-overlay" id="modalEditStudent">
+    <div class="modal-box" style="max-width: 380px;">
+      <div class="modal-header">
+        <h3>修改学生姓名</h3>
+        <button class="modal-close-btn" data-close="modalEditStudent">
+          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="editOldName">
+        <label style="font-size: 13px; color: var(--text-muted);">原姓名：<span id="displayOldName" style="color: var(--text-main); font-weight: 600;"></span></label>
+        <input type="text" id="inputEditNewName" class="text-input" placeholder="输入新的学生姓名" maxlength="15">
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" data-close="modalEditStudent">取消</button>
+        <button class="btn btn-primary" id="btnConfirmEditStudent">保存修改</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       模态框：危险操作通用确认弹窗
+       ====================================================================== -->
+  <div class="modal-overlay" id="modalConfirmAction">
+    <div class="modal-box" style="max-width: 400px;">
+      <div class="modal-header">
+        <h3 id="confirmModalTitle">操作确认</h3>
+        <button class="modal-close-btn" data-close="modalConfirmAction">
+          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmModalMessage" style="font-size: 14px; color: var(--text-muted); line-height: 1.6;"></p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" data-close="modalConfirmAction">取消</button>
+        <button class="btn btn-danger" id="btnConfirmExecute">确定执行</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- ======================================================================
+       系统核心 JavaScript 架构 (轻量模块化 + 零冗余重绘)
+       ========================================================================== -->
+  <script>
+    /* ==========================================================================
+       1. 【管理员隐藏配置区域】ADMIN CONFIGURATION
+       ==========================================================================
+       说明：
+       1. 此区域供教师/管理员直接在源代码中配置【管理密码】、【学生抽取权重】与【U盘预设班级名单】。
+       2. 修改完毕后，按 Ctrl + S 保存文件，在任意电脑浏览器中打开或刷新即直接生效。
+       3. 普通用户界面完全隐藏所有与权重、概率相关的面板与数据。
+       ========================================================================== */
+    // (1) 管理权限密码配置（修改后保存刷新自动同步生效）：
+    const ADMIN_PASSWORD = "admin";
+
+    // (2) 学生个性化抽取权重配置（weight=0 不参与抽取，>1 提高概率，<1 降低概率，默认 1）：
+    const STUDENT_CONFIG = [
+      { name: "车金辙", weight: 0.35 },
+      { name: "李四", weight: 2 },
+      { name: "王五", weight: 0.5 },
+      { name: "赵六", weight: 0 }
+    ];
+
+    // (3) 预设班级学生名单（替换为真实名单后，拷入 U 盘可即插即用）：
+    const DEFAULT_ROSTER = [
+      "张三", "李四", "王五", "赵六",
+      "陈梓涵", "王梓睿", "李诗涵", "张浩宇", "刘思彤", "赵子轩",
+      "周雨桐", "黄俊杰", "吴若曦", "徐子轩", "孙佳欣", "胡雨泽",
+      "朱梦瑶", "高天佑", "林晓晴", "何俊驰", "郭思羽", "马泽洋",
+      "罗欣怡", "梁逸飞", "宋子涵", "郑宇恒", "谢佳琪", "韩思源",
+      "唐雨婷", "冯浩然", "于芷萱", "董天宇", "萧云帆", "程子欣",
+      "曹宇轩", "袁梦琪", "邓俊熙", "许佳莹", "傅天成", "沈子涵",
+      "曾梓晨", "彭雨萱", "吕思远", "苏沐阳", "卢天佑"
+    ];
+
+    /* ==========================================================================
+       2. 全局状态与存储键名
+       ========================================================================== */
+    const STORAGE_KEYS = {
+      ROSTER: 'classroom_rollcall_roster_v1',
+      HISTORY: 'classroom_rollcall_history_v1',
+      AUDIO: 'classroom_rollcall_audio_v1',
+      ADMIN_PWD: 'classroom_rollcall_admin_pwd_v1',
+      SOURCE_PWD: 'classroom_rollcall_source_pwd_v1',
+      SOURCE_ROSTER: 'classroom_rollcall_source_roster_v1'
+    };
+
+    const AppState = {
+      roster: [],
+      weightMap: Object.create(null), // 预编译权重哈希表，O(1) 查找速度
+      history: [],
+      currentDrawCount: 1,
+      isRolling: false,
+      rollTimer: null,
+      rollStep: 0,
+      rollingNameSpans: [], // 缓存滚动中的文本节点引用，避免循环 querySelector
+      audioEnabled: true,
+      audioCtx: null,
+      lastResult: [],
+      pendingConfirmFn: null,
+      isUnlocked: false,
+      pendingAuthCallback: null
+    };
+
+    // 预编译权重哈希表，加速抽样计算
+    function buildWeightMap() {
+      const map = Object.create(null);
+      if (Array.isArray(STUDENT_CONFIG)) {
+        for (let i = 0; i < STUDENT_CONFIG.length; i++) {
+          const item = STUDENT_CONFIG[i];
+          if (item && item.name && typeof item.weight === 'number') {
+            map[item.name] = item.weight > 0 ? item.weight : 0;
+          }
+        }
+      }
+      AppState.weightMap = map;
+    }
+
+    /* ==========================================================================
+       3. DOM 节点缓存 (启动时一次性收集，消除运行期重复 DOM 查询)
+       ========================================================================== */
+    const DOM = {};
+    function cacheDOM() {
+      const ids = [
+        'headerAuthBtn', 'authIconLock', 'authIconUnlock', 'authBadgeText',
+        'headerTotalCount', 'headerClock', 'btnFullscreen', 'fsIconEnter', 'fsIconExit',
+        'audioToggleBtn', 'audioIconOn', 'audioIconOff',
+        'countPillGroup', 'btnCountMinus', 'customCountInput', 'btnCountPlus',
+        'stageStatusDot', 'stageStatusText', 'displayArena', 'idlePlaceholder', 'resultsGrid',
+        'btnMainDraw', 'btnMainIcon', 'btnMainText', 'btnRedraw', 'btnCopyResult',
+        'rosterBadgeCount', 'historyBadgeCount',
+        'inputStudentName', 'btnAddStudent', 'inputSearchStudent', 'btnOpenBatchModal',
+        'btnResetRoster', 'btnClearRoster', 'studentChipsBox',
+        'btnClearHistory', 'historyListBox',
+        'authStatusDesc', 'btnQuickUnlockToggle', 'btnOpenChangePwdModal',
+        'btnExportJson', 'fileInputJson', 'btnTriggerImportJson',
+        'inputAuthPassword', 'btnToggleAuthPwdEye', 'eyeIconOpen', 'eyeIconClosed',
+        'checkKeepUnlocked', 'btnConfirmAuthPassword',
+        'inputOldPassword', 'inputNewPassword', 'inputConfirmNewPassword', 'btnSaveNewPassword',
+        'textareaBatchNames', 'checkAppendMode', 'btnConfirmBatchImport',
+        'editOldName', 'displayOldName', 'inputEditNewName', 'btnConfirmEditStudent',
+        'confirmModalTitle', 'confirmModalMessage', 'btnConfirmExecute',
+        'toastContainer'
+      ];
+      for (let i = 0; i < ids.length; i++) {
+        DOM[ids[i]] = document.getElementById(ids[i]);
+      }
+    }
+
+    /* ==========================================================================
+       4. 权限管理模块 (AuthService)
+       ========================================================================== */
+    function getAdminPassword() {
+      try {
+        const lastSourcePwd = localStorage.getItem(STORAGE_KEYS.SOURCE_PWD);
+        if (lastSourcePwd !== ADMIN_PASSWORD) {
+          localStorage.setItem(STORAGE_KEYS.SOURCE_PWD, ADMIN_PASSWORD);
+          localStorage.setItem(STORAGE_KEYS.ADMIN_PWD, ADMIN_PASSWORD);
+          return ADMIN_PASSWORD;
+        }
+        const saved = localStorage.getItem(STORAGE_KEYS.ADMIN_PWD);
+        return saved ? saved : ADMIN_PASSWORD;
+      } catch (e) {
+        return ADMIN_PASSWORD;
+      }
+    }
+
+    function saveAdminPassword(newPwd) {
+      try {
+        localStorage.setItem(STORAGE_KEYS.ADMIN_PWD, newPwd);
+      } catch (e) {
+        showToast('存储受限，密码保存失败', 'warning');
+      }
+    }
+
+    function requireAuth(callback) {
+      if (AppState.isUnlocked) {
+        callback();
+        return;
+      }
+      AppState.pendingAuthCallback = callback;
+      DOM.inputAuthPassword.value = '';
+      openModal('modalAuthPassword');
+      setTimeout(() => DOM.inputAuthPassword.focus(), 60);
+    }
+
+    function toggleAuthStatus() {
+      if (AppState.isUnlocked) {
+        AppState.isUnlocked = false;
+        updateAuthUI();
+        showToast('管理权限已加锁', 'info');
+      } else {
+        requireAuth(() => {
+          showToast('管理权限已解锁', 'success');
+        });
+      }
+    }
+
+    function updateAuthUI() {
+      if (AppState.isUnlocked) {
+        DOM.headerAuthBtn.classList.remove('locked');
+        DOM.headerAuthBtn.classList.add('unlocked');
+        DOM.headerAuthBtn.title = '当前已解锁管理权限，点击立即加锁';
+        DOM.authBadgeText.textContent = '权限：已解锁 (点击加锁)';
+        DOM.authIconLock.style.display = 'none';
+        DOM.authIconUnlock.style.display = 'inline-block';
+        if (DOM.authStatusDesc) {
+          DOM.authStatusDesc.textContent = '已解锁';
+          DOM.authStatusDesc.style.color = 'var(--accent-emerald)';
+        }
+      } else {
+        DOM.headerAuthBtn.classList.remove('unlocked');
+        DOM.headerAuthBtn.classList.add('locked');
+        DOM.headerAuthBtn.title = '管理功能已加锁，点击输入密码解锁';
+        DOM.authBadgeText.textContent = '权限：已加锁';
+        DOM.authIconLock.style.display = 'inline-block';
+        DOM.authIconUnlock.style.display = 'none';
+        if (DOM.authStatusDesc) {
+          DOM.authStatusDesc.textContent = '已加锁保护';
+          DOM.authStatusDesc.style.color = 'var(--accent-amber)';
+        }
+      }
+    }
+
+    /* ==========================================================================
+       5. 加权无放回抽样引擎 (Weighted Sampling Without Replacement)
+       ========================================================================== */
+    function getStudentWeight(studentName) {
+      if (Object.prototype.hasOwnProperty.call(AppState.weightMap, studentName)) {
+        return AppState.weightMap[studentName];
+      }
+      return 1.0;
+    }
+
+    function weightedSampleWithoutReplacement(candidateList, k) {
+      const pool = [];
+      for (let i = 0; i < candidateList.length; i++) {
+        const name = candidateList[i];
+        const w = getStudentWeight(name);
+        if (w > 0) {
+          pool.push({ name: name, weight: w });
+        }
+      }
+
+      if (k > pool.length) {
+        throw new Error(`可参与抽取的有效学生仅有 ${pool.length} 人，无法抽取 ${k} 人！`);
+      }
+
+      const selected = [];
+      for (let step = 0; step < k; step++) {
+        let totalWeight = 0;
+        for (let i = 0; i < pool.length; i++) {
+          totalWeight += pool[i].weight;
+        }
+
+        if (totalWeight <= 0) {
+          const fallbackIdx = Math.floor(Math.random() * pool.length);
+          selected.push(pool.splice(fallbackIdx, 1)[0].name);
+          continue;
+        }
+
+        const rand = Math.random() * totalWeight;
+        let cumulative = 0;
+        let pickedIndex = 0;
+
+        for (let i = 0; i < pool.length; i++) {
+          cumulative += pool[i].weight;
+          if (rand <= cumulative) {
+            pickedIndex = i;
+            break;
+          }
+        }
+
+        selected.push(pool.splice(pickedIndex, 1)[0].name);
+      }
+
+      return selected;
+    }
+
+    /* ==========================================================================
+       6. 轻量 Web Audio 音效模块
+       ========================================================================== */
+    function initAudioContext() {
+      if (!AppState.audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+        try {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          AppState.audioCtx = new AudioContextClass();
+        } catch (e) {}
+      }
+      if (AppState.audioCtx && AppState.audioCtx.state === 'suspended') {
+        AppState.audioCtx.resume();
+      }
+    }
+
+    function playTickSound() {
+      if (!AppState.audioEnabled) return;
+      initAudioContext();
+      const ctx = AppState.audioCtx;
+      if (!ctx) return;
+      try {
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(520, now);
+        gain.gain.setValueAtTime(0.05, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.04);
+      } catch (e) {}
+    }
+
+    function playSuccessChime() {
+      if (!AppState.audioEnabled) return;
+      initAudioContext();
+      const ctx = AppState.audioCtx;
+      if (!ctx) return;
+      try {
+        const now = ctx.currentTime;
+        const freqs = [523.25, 659.25, 783.99];
+        for (let i = 0; i < freqs.length; i++) {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          const t = now + i * 0.08;
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freqs[i], t);
+          gain.gain.setValueAtTime(0.11, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.33);
+        }
+      } catch (e) {}
+    }
+
+    /* ==========================================================================
+       7. 本地数据持久化与自动同步模块
+       ========================================================================== */
+    function loadSavedData() {
+      try {
+        const currentRosterStr = JSON.stringify(DEFAULT_ROSTER);
+        const lastSourceRosterStr = localStorage.getItem(STORAGE_KEYS.SOURCE_ROSTER);
+
+        if (lastSourceRosterStr !== currentRosterStr) {
+          localStorage.setItem(STORAGE_KEYS.SOURCE_ROSTER, currentRosterStr);
+          localStorage.setItem(STORAGE_KEYS.ROSTER, currentRosterStr);
+          AppState.roster = DEFAULT_ROSTER.slice();
+        } else {
+          const savedRoster = localStorage.getItem(STORAGE_KEYS.ROSTER);
+          if (savedRoster) {
+            const parsed = JSON.parse(savedRoster);
+            AppState.roster = (Array.isArray(parsed) && parsed.length > 0)
+              ? parsed.map(s => String(s).trim()).filter(Boolean)
+              : DEFAULT_ROSTER.slice();
+          } else {
+            AppState.roster = DEFAULT_ROSTER.slice();
+          }
+        }
+      } catch (e) {
+        AppState.roster = DEFAULT_ROSTER.slice();
+      }
+
+      try {
+        const savedHistory = localStorage.getItem(STORAGE_KEYS.HISTORY);
+        if (savedHistory) {
+          const parsedHistory = JSON.parse(savedHistory);
+          if (Array.isArray(parsedHistory)) AppState.history = parsedHistory;
+        }
+      } catch (e) {
+        AppState.history = [];
+      }
+
+      try {
+        const savedAudio = localStorage.getItem(STORAGE_KEYS.AUDIO);
+        if (savedAudio !== null) AppState.audioEnabled = (savedAudio === 'true');
+      } catch (e) {}
+    }
+
+    function saveRoster() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.ROSTER, JSON.stringify(AppState.roster));
+      } catch (e) {
+        showToast('本地存储空间受限，保存失败', 'warning');
+      }
+      updateRosterUI();
+    }
+
+    function saveHistory() {
+      try {
+        if (AppState.history.length > 100) {
+          AppState.history = AppState.history.slice(0, 100);
+        }
+        localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(AppState.history));
+      } catch (e) {}
+      updateHistoryUI();
+    }
+
+    /* ==========================================================================
+       8. UI 渲染与提示模块 (DocumentFragment 批量写入)
+       ========================================================================== */
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function showToast(message, type) {
+      const toast = document.createElement('div');
+      toast.className = 'toast ' + (type || 'info');
+      toast.textContent = message;
+      DOM.toastContainer.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => {
+          if (toast.parentNode) toast.parentNode.removeChild(toast);
+        }, 200);
+      }, 2400);
+    }
+
+    function updateHeaderStats() {
+      const len = String(AppState.roster.length);
+      DOM.headerTotalCount.textContent = len;
+      DOM.rosterBadgeCount.textContent = len;
+    }
+
+    function updateRosterUI() {
+      updateHeaderStats();
+      const container = DOM.studentChipsBox;
+      const searchKeyword = (DOM.inputSearchStudent.value || '').trim().toLowerCase();
+
+      container.innerHTML = '';
+      if (AppState.roster.length === 0) {
+        container.innerHTML = '<div class="empty-notice">班级名单为空，请在上方添加或批量导入学生</div>';
+        return;
+      }
+
+      const frag = document.createDocumentFragment();
+      let displayedCount = 0;
+
+      for (let i = 0; i < AppState.roster.length; i++) {
+        const name = AppState.roster[i];
+        if (searchKeyword && name.toLowerCase().indexOf(searchKeyword) === -1) {
+          continue;
+        }
+        displayedCount++;
+        const chip = document.createElement('div');
+        chip.className = 'student-chip';
+        const safeName = escapeHtml(name);
+        chip.innerHTML =
+          '<span class="chip-serial">' + (i + 1) + '</span>' +
+          '<span class="chip-name">' + safeName + '</span>' +
+          '<button class="chip-action-btn edit" title="修改姓名 (需权限)" data-name="' + safeName + '">' +
+            '<svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>' +
+          '</button>' +
+          '<button class="chip-action-btn delete" title="删除学生 (需权限)" data-name="' + safeName + '">' +
+            '<svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>' +
+          '</button>';
+        frag.appendChild(chip);
+      }
+
+      if (displayedCount === 0 && searchKeyword) {
+        container.innerHTML = '<div class="empty-notice">未检索到包含 "' + escapeHtml(searchKeyword) + '" 的学生</div>';
+      } else {
+        container.appendChild(frag);
+      }
+    }
+
+    function updateHistoryUI() {
+      const container = DOM.historyListBox;
+      const total = AppState.history.length;
+      DOM.historyBadgeCount.textContent = String(total);
+
+      container.innerHTML = '';
+      if (total === 0) {
+        container.innerHTML = '<div class="empty-notice">暂无点名记录</div>';
+        return;
+      }
+
+      const frag = document.createDocumentFragment();
+      for (let i = 0; i < total; i++) {
+        const record = AppState.history[i];
+        const item = document.createElement('div');
+        item.className = 'history-item';
+
+        let pillsHtml = '';
+        for (let j = 0; j < record.names.length; j++) {
+          pillsHtml += '<span class="history-name-tag">' + escapeHtml(record.names[j]) + '</span>';
+        }
+
+        item.innerHTML =
+          '<div class="history-meta">' +
+            '<span class="history-badge-round">第 ' + (total - i) + ' 轮</span>' +
+            '<span class="history-time">' + escapeHtml(record.time) + '</span>' +
+          '</div>' +
+          '<div class="history-names-pills">' + pillsHtml + '</div>';
+        frag.appendChild(item);
+      }
+      container.appendChild(frag);
+    }
+
+    function startClock() {
+      const days = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+      function update() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        const d = String(now.getDate()).padStart(2, '0');
+        const hh = String(now.getHours()).padStart(2, '0');
+        const mm = String(now.getMinutes()).padStart(2, '0');
+        const ss = String(now.getSeconds()).padStart(2, '0');
+        DOM.headerClock.textContent = y + '年' + m + '月' + d + '日 ' + days[now.getDay()] + ' ' + hh + ':' + mm + ':' + ss;
+      }
+      update();
+      setInterval(update, 1000);
+    }
+
+    function updateAudioUI() {
+      if (AppState.audioEnabled) {
+        DOM.audioIconOn.style.display = 'block';
+        DOM.audioIconOff.style.display = 'none';
+      } else {
+        DOM.audioIconOn.style.display = 'none';
+        DOM.audioIconOff.style.display = 'block';
+      }
+    }
+
+    function toggleFullscreen() {
+      try {
+        if (!document.fullscreenElement) {
+          const el = document.documentElement;
+          if (el.requestFullscreen) {
+            const p = el.requestFullscreen();
+            if (p && typeof p.catch === 'function') {
+              p.catch(() => showToast('当前环境不支持全屏，请使用本地浏览器打开或按 F11', 'info'));
+            }
+          }
+        } else {
+          if (document.exitFullscreen) {
+            document.exitFullscreen();
+          }
+        }
+      } catch (e) {
+        showToast('请按键盘 F11 切换全屏模式', 'info');
+      }
+    }
+
+    function updateFullscreenUI() {
+      const isFs = !!document.fullscreenElement;
+      DOM.fsIconEnter.style.display = isFs ? 'none' : 'block';
+      DOM.fsIconExit.style.display = isFs ? 'block' : 'none';
+    }
+
+    function setDrawCount(count) {
+      const parsed = Math.max(1, parseInt(count, 10) || 1);
+      AppState.currentDrawCount = parsed;
+      DOM.customCountInput.value = parsed;
+
+      const pills = DOM.countPillGroup.querySelectorAll('.pill-btn');
+      for (let i = 0; i < pills.length; i++) {
+        const c = parseInt(pills[i].getAttribute('data-count'), 10);
+        pills[i].classList.toggle('active', c === parsed);
+      }
+    }
+
+    /* ==========================================================================
+       9. 点名动画与抽取核心流程 (零冗余分配)
+       ========================================================================== */
+    function startRollCall() {
+      if (AppState.isRolling) {
+        stopRollCall();
+        return;
+      }
+
+      if (!AppState.roster || AppState.roster.length === 0) {
+        showToast('当前班级名单为空，请先在下方添加学生！', 'error');
+        return;
+      }
+
+      const count = AppState.currentDrawCount;
+      let eligibleCount = 0;
+      for (let i = 0; i < AppState.roster.length; i++) {
+        if (getStudentWeight(AppState.roster[i]) > 0) eligibleCount++;
+      }
+
+      if (eligibleCount === 0) {
+        showToast('当前名单中没有可参与抽取的学生！', 'error');
+        return;
+      }
+
+      if (count > eligibleCount) {
+        showToast(`当前可参与抽取的学生仅有 ${eligibleCount} 人，少于抽取的 ${count} 人，请调小抽取人数！`, 'warning');
+        return;
+      }
+
+      AppState.isRolling = true;
+      DOM.btnRedraw.disabled = true;
+      DOM.btnCopyResult.style.display = 'none';
+
+      DOM.btnMainDraw.classList.remove('btn-primary');
+      DOM.btnMainDraw.classList.add('btn-danger');
+      DOM.btnMainText.textContent = '停止抽取 (空格)';
+      DOM.btnMainIcon.innerHTML = '<rect x="6" y="6" width="12" height="12"></rect>';
+
+      DOM.stageStatusDot.classList.add('active');
+      DOM.stageStatusText.textContent = '正在抽取中...';
+      DOM.displayArena.classList.add('rolling');
+
+      DOM.idlePlaceholder.style.display = 'none';
+      DOM.resultsGrid.style.display = 'grid';
+      DOM.resultsGrid.setAttribute('data-count', String(Math.min(count, 10)));
+
+      DOM.resultsGrid.innerHTML = '';
+      const frag = document.createDocumentFragment();
+      const spans = [];
+      const heroClass = count === 1 ? ' single-hero' : '';
+
+      for (let i = 0; i < count; i++) {
+        const card = document.createElement('div');
+        card.className = 'student-card rolling-item' + heroClass;
+
+        const badge = document.createElement('span');
+        badge.className = 'student-badge-idx';
+        badge.textContent = '#' + String(i + 1).padStart(2, '0');
+
+        const nameSpan = document.createElement('span');
+        nameSpan.className = 'student-name-text';
+        nameSpan.textContent = '...';
+
+        card.appendChild(badge);
+        card.appendChild(nameSpan);
+        frag.appendChild(card);
+        spans.push(nameSpan);
+      }
+
+      DOM.resultsGrid.appendChild(frag);
+      AppState.rollingNameSpans = spans;
+
+      AppState.rollStep = 0;
+      clearInterval(AppState.rollTimer);
+
+      const rosterLen = AppState.roster.length;
+      AppState.rollTimer = setInterval(() => {
+        AppState.rollStep++;
+        playTickSound();
+
+        for (let i = 0; i < spans.length; i++) {
+          spans[i].textContent = AppState.roster[Math.floor(Math.random() * rosterLen)];
+        }
+
+        if (AppState.rollStep >= 24) {
+          stopRollCall();
+        }
+      }, 75);
+    }
+
+    function stopRollCall() {
+      if (!AppState.isRolling) return;
+      clearInterval(AppState.rollTimer);
+      AppState.isRolling = false;
+      AppState.rollingNameSpans = [];
+
+      let finalWinners = [];
+      try {
+        finalWinners = weightedSampleWithoutReplacement(AppState.roster, AppState.currentDrawCount);
+      } catch (err) {
+        showToast(err.message, 'error');
+        resetStageToIdle();
+        return;
+      }
+
+      AppState.lastResult = finalWinners.slice();
+      renderFinalResults(finalWinners);
+
+      DOM.btnMainDraw.classList.remove('btn-danger');
+      DOM.btnMainDraw.classList.add('btn-primary');
+      DOM.btnMainText.textContent = '开始抽取 (空格)';
+      DOM.btnMainIcon.innerHTML = '<polygon points="5 3 19 12 5 21 5 3"></polygon>';
+
+      DOM.stageStatusDot.classList.remove('active');
+      DOM.stageStatusText.textContent = `已完成点名 · 抽中 ${finalWinners.length} 人`;
+      DOM.displayArena.classList.remove('rolling');
+
+      DOM.btnRedraw.disabled = false;
+      DOM.btnCopyResult.style.display = 'inline-flex';
+
+      playSuccessChime();
+      addHistoryRecord(finalWinners);
+    }
+
+    function renderFinalResults(winners) {
+      DOM.resultsGrid.innerHTML = '';
+      const count = winners.length;
+      DOM.resultsGrid.setAttribute('data-count', String(Math.min(count, 10)));
+
+      const frag = document.createDocumentFragment();
+      const heroClass = count === 1 ? ' single-hero' : '';
+
+      for (let i = 0; i < count; i++) {
+        const card = document.createElement('div');
+        card.className = 'student-card' + heroClass;
+        card.innerHTML =
+          '<span class="student-badge-idx">第 ' + (i + 1) + ' 位</span>' +
+          '<span class="student-name-text">' + escapeHtml(winners[i]) + '</span>';
+        frag.appendChild(card);
+      }
+      DOM.resultsGrid.appendChild(frag);
+    }
+
+    function resetStageToIdle() {
+      clearInterval(AppState.rollTimer);
+      AppState.isRolling = false;
+      AppState.rollingNameSpans = [];
+      DOM.idlePlaceholder.style.display = 'flex';
+      DOM.resultsGrid.style.display = 'none';
+      DOM.resultsGrid.innerHTML = '';
+
+      DOM.btnMainDraw.classList.remove('btn-danger');
+      DOM.btnMainDraw.classList.add('btn-primary');
+      DOM.btnMainText.textContent = '开始抽取 (空格)';
+      DOM.btnMainIcon.innerHTML = '<polygon points="5 3 19 12 5 21 5 3"></polygon>';
+
+      DOM.stageStatusDot.classList.remove('active');
+      DOM.stageStatusText.textContent = '系统就绪 · 待抽取';
+      DOM.displayArena.classList.remove('rolling');
+      DOM.btnRedraw.disabled = true;
+      DOM.btnCopyResult.style.display = 'none';
+    }
+
+    function addHistoryRecord(winners) {
+      const now = new Date();
+      const timeStr =
+        String(now.getHours()).padStart(2, '0') + ':' +
+        String(now.getMinutes()).padStart(2, '0') + ':' +
+        String(now.getSeconds()).padStart(2, '0');
+
+      AppState.history.unshift({
+        time: timeStr,
+        names: winners.slice()
+      });
+      saveHistory();
+    }
+
+    /* ==========================================================================
+       10. 名单管理与数据导入导出模块
+       ========================================================================== */
+    function addSingleStudent(name) {
+      const trimmed = (name || '').trim();
+      if (!trimmed) {
+        showToast('请输入学生姓名', 'warning');
+        return;
+      }
+      if (AppState.roster.indexOf(trimmed) !== -1) {
+        showToast(`学生「${trimmed}」已在名单中，无需重复添加`, 'warning');
+        return;
+      }
+      AppState.roster.push(trimmed);
+      saveRoster();
+      showToast(`已成功录入：${trimmed}`, 'success');
+      DOM.inputStudentName.value = '';
+    }
+
+    function deleteStudent(name) {
+      const idx = AppState.roster.indexOf(name);
+      if (idx !== -1) {
+        AppState.roster.splice(idx, 1);
+        saveRoster();
+        showToast(`已删除学生：${name}`, 'info');
+      }
+    }
+
+    function openEditModal(oldName) {
+      DOM.editOldName.value = oldName;
+      DOM.displayOldName.textContent = oldName;
+      DOM.inputEditNewName.value = oldName;
+      openModal('modalEditStudent');
+      DOM.inputEditNewName.focus();
+      DOM.inputEditNewName.select();
+    }
+
+    function saveEditedStudent() {
+      const oldName = DOM.editOldName.value;
+      const newName = (DOM.inputEditNewName.value || '').trim();
+
+      if (!newName) {
+        showToast('姓名不能为空', 'warning');
+        return;
+      }
+      if (newName !== oldName && AppState.roster.indexOf(newName) !== -1) {
+        showToast(`姓名「${newName}」已存在于名单中`, 'warning');
+        return;
+      }
+
+      const idx = AppState.roster.indexOf(oldName);
+      if (idx !== -1) {
+        AppState.roster[idx] = newName;
+        saveRoster();
+        closeModal('modalEditStudent');
+        showToast(`姓名已更新为：${newName}`, 'success');
+      }
+    }
+
+    function handleBatchImport() {
+      const text = DOM.textareaBatchNames.value || '';
+      const isAppend = DOM.checkAppendMode.checked;
+
+      const lines = text.split(/[\r\n,，;；\t]+/);
+      const cleaned = [];
+      const seen = new Set(isAppend ? AppState.roster : []);
+
+      let duplicateCount = 0;
+      for (let i = 0; i < lines.length; i++) {
+        const trimmed = lines[i].trim();
+        if (trimmed) {
+          if (!seen.has(trimmed)) {
+            seen.add(trimmed);
+            cleaned.push(trimmed);
+          } else {
+            duplicateCount++;
+          }
+        }
+      }
+
+      if (cleaned.length === 0 && duplicateCount === 0) {
+        showToast('未检测到有效的学生姓名，请重新输入', 'warning');
+        return;
+      }
+
+      AppState.roster = isAppend ? AppState.roster.concat(cleaned) : cleaned;
+      saveRoster();
+      closeModal('modalBatchImport');
+      DOM.textareaBatchNames.value = '';
+
+      let msg = `成功录入 ${cleaned.length} 名学生`;
+      if (duplicateCount > 0) msg += `（已自动过滤 ${duplicateCount} 个重复姓名）`;
+      showToast(msg, 'success');
+    }
+
+    function exportRosterToJson() {
+      if (AppState.roster.length === 0) {
+        showToast('当前名单为空，无需导出', 'warning');
+        return;
+      }
+      const dataObj = {
+        title: "课堂点名系统班级名单",
+        exportTime: new Date().toISOString(),
+        totalCount: AppState.roster.length,
+        students: AppState.roster
+      };
+      const blob = new Blob([JSON.stringify(dataObj, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const now = new Date();
+      const dateTag = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
+      a.href = url;
+      a.download = `班级名单_${dateTag}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('名单已成功导出为 JSON 文件', 'success');
+    }
+
+    function importRosterFromJsonFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const content = JSON.parse(e.target.result);
+          let rawList = [];
+
+          if (Array.isArray(content)) {
+            rawList = content.map(item => {
+              if (typeof item === 'string') return item.trim();
+              if (item && typeof item.name === 'string') return item.name.trim();
+              return '';
+            }).filter(Boolean);
+          } else if (content && Array.isArray(content.students)) {
+            rawList = content.students.map(s => String(s).trim()).filter(Boolean);
+          } else {
+            throw new Error('未识别的 JSON 数据结构，未找到学生数组');
+          }
+
+          const uniqueList = Array.from(new Set(rawList));
+          if (uniqueList.length === 0) {
+            showToast('JSON 文件中未包含有效学生数据，已保留原名单', 'warning');
+            return;
+          }
+
+          triggerConfirmDialog(
+            '确认导入班级名单',
+            `从文件中解析到 <strong>${uniqueList.length}</strong> 位学生。<br>导入将替换当前所有学生名单，是否继续？`,
+            () => {
+              AppState.roster = uniqueList;
+              saveRoster();
+              showToast(`导入成功！共载入 ${uniqueList.length} 名学生`, 'success');
+            }
+          );
+        } catch (err) {
+          showToast(`导入失败：${err.message || 'JSON 格式不规范'}，已保护原名单未改动`, 'error');
+        }
+      };
+      reader.onerror = function() {
+        showToast('读取文件出错，请重试', 'error');
+      };
+      reader.readAsText(file, 'utf-8');
+    }
+
+    /* ==========================================================================
+       11. 通用模态框管理
+       ========================================================================== */
+    function openModal(modalId) {
+      const modal = document.getElementById(modalId);
+      if (modal) modal.classList.add('active');
+    }
+
+    function closeModal(modalId) {
+      const modal = document.getElementById(modalId);
+      if (modal) modal.classList.remove('active');
+    }
+
+    function triggerConfirmDialog(title, messageHtml, onConfirm) {
+      DOM.confirmModalTitle.textContent = title;
+      DOM.confirmModalMessage.innerHTML = messageHtml;
+      AppState.pendingConfirmFn = onConfirm;
+      openModal('modalConfirmAction');
+    }
+
+    /* ==========================================================================
+       12. 事件绑定与启动入口 (Bootstrap)
+       ========================================================================== */
+    function initEventListeners() {
+      // 抽选控制
+      DOM.btnMainDraw.addEventListener('click', startRollCall);
+      DOM.btnRedraw.addEventListener('click', () => {
+        if (!AppState.isRolling) startRollCall();
+      });
+
+      DOM.btnCopyResult.addEventListener('click', () => {
+        if (!AppState.lastResult || AppState.lastResult.length === 0) return;
+        const text = AppState.lastResult.join('、');
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text)
+            .then(() => showToast(`已复制抽中名单：${text}`, 'success'))
+            .catch(() => fallbackCopy(text));
+        } else {
+          fallbackCopy(text);
+        }
+      });
+
+      function fallbackCopy(text) {
+        const temp = document.createElement('textarea');
+        temp.value = text;
+        document.body.appendChild(temp);
+        temp.select();
+        try {
+          document.execCommand('copy');
+          showToast(`已复制：${text}`, 'success');
+        } catch (e) {
+          showToast('复制失败，请手动记录', 'warning');
+        }
+        document.body.removeChild(temp);
+      }
+
+      // 空格键快捷抽选
+      window.addEventListener('keydown', (e) => {
+        const tag = document.activeElement ? document.activeElement.tagName.toLowerCase() : '';
+        if (tag === 'input' || tag === 'textarea') return;
+        if (e.code === 'Space' || e.key === ' ') {
+          e.preventDefault();
+          startRollCall();
+        }
+      });
+
+      // 全屏与音效按钮
+      DOM.btnFullscreen.addEventListener('click', toggleFullscreen);
+      document.addEventListener('fullscreenchange', updateFullscreenUI);
+
+      DOM.audioToggleBtn.addEventListener('click', () => {
+        AppState.audioEnabled = !AppState.audioEnabled;
+        try {
+          localStorage.setItem(STORAGE_KEYS.AUDIO, String(AppState.audioEnabled));
+        } catch (e) {}
+        updateAudioUI();
+        showToast(AppState.audioEnabled ? '已开启提示音效' : '已静音提示音效', 'info');
+      });
+
+      // 人数选择器 (事件委托)
+      DOM.countPillGroup.addEventListener('click', (e) => {
+        if (AppState.isRolling) return;
+        const pill = e.target.closest('.pill-btn');
+        if (pill) setDrawCount(parseInt(pill.getAttribute('data-count'), 10));
+      });
+      DOM.customCountInput.addEventListener('change', () => {
+        if (!AppState.isRolling) setDrawCount(DOM.customCountInput.value);
+      });
+      DOM.btnCountMinus.addEventListener('click', () => {
+        if (!AppState.isRolling) setDrawCount(AppState.currentDrawCount - 1);
+      });
+      DOM.btnCountPlus.addEventListener('click', () => {
+        if (!AppState.isRolling) setDrawCount(AppState.currentDrawCount + 1);
+      });
+
+      // 选项卡切换
+      const tabItems = document.querySelectorAll('.tabs-header .tab-item');
+      for (let i = 0; i < tabItems.length; i++) {
+        tabItems[i].addEventListener('click', function() {
+          const targetId = this.getAttribute('data-tab');
+          for (let j = 0; j < tabItems.length; j++) {
+            tabItems[j].classList.remove('active');
+          }
+          this.classList.add('active');
+          const contents = document.querySelectorAll('.tab-content');
+          for (let k = 0; k < contents.length; k++) {
+            contents[k].classList.toggle('active', contents[k].id === targetId);
+          }
+        });
+      }
+
+      // 权限管理与密码验证
+      DOM.headerAuthBtn.addEventListener('click', toggleAuthStatus);
+      DOM.btnQuickUnlockToggle.addEventListener('click', toggleAuthStatus);
+
+      function verifyAuthPassword() {
+        const inputPwd = DOM.inputAuthPassword.value;
+        if (inputPwd === getAdminPassword()) {
+          if (DOM.checkKeepUnlocked.checked) AppState.isUnlocked = true;
+          closeModal('modalAuthPassword');
+          updateAuthUI();
+          showToast('密码验证成功！', 'success');
+          if (typeof AppState.pendingAuthCallback === 'function') {
+            const cb = AppState.pendingAuthCallback;
+            AppState.pendingAuthCallback = null;
+            cb();
+          }
+        } else {
+          showToast('密码错误，请重新输入！', 'error');
+          DOM.inputAuthPassword.select();
+          DOM.inputAuthPassword.focus();
+        }
+      }
+
+      DOM.btnConfirmAuthPassword.addEventListener('click', verifyAuthPassword);
+      DOM.inputAuthPassword.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') verifyAuthPassword();
+      });
+
+      DOM.btnToggleAuthPwdEye.addEventListener('click', () => {
+        const show = DOM.inputAuthPassword.type === 'password';
+        DOM.inputAuthPassword.type = show ? 'text' : 'password';
+        DOM.eyeIconOpen.style.display = show ? 'none' : 'block';
+        DOM.eyeIconClosed.style.display = show ? 'block' : 'none';
+      });
+
+      DOM.btnOpenChangePwdModal.addEventListener('click', () => {
+        DOM.inputOldPassword.value = '';
+        DOM.inputNewPassword.value = '';
+        DOM.inputConfirmNewPassword.value = '';
+        openModal('modalChangePassword');
+      });
+
+      DOM.btnSaveNewPassword.addEventListener('click', () => {
+        const oldP = DOM.inputOldPassword.value;
+        const newP = DOM.inputNewPassword.value;
+        const confirmP = DOM.inputConfirmNewPassword.value;
+
+        if (oldP !== getAdminPassword()) {
+          showToast('原密码不正确，无法修改！', 'error');
+          return;
+        }
+        if (!newP || newP.length < 4) {
+          showToast('新密码长度不能少于4位！', 'warning');
+          return;
+        }
+        if (newP !== confirmP) {
+          showToast('两次输入的新密码不一致！', 'warning');
+          return;
+        }
+        saveAdminPassword(newP);
+        closeModal('modalChangePassword');
+        showToast('管理密码修改成功！请牢记新密码', 'success');
+      });
+
+      // 敏感操作：单人录入
+      DOM.btnAddStudent.addEventListener('click', () => {
+        requireAuth(() => addSingleStudent(DOM.inputStudentName.value));
+      });
+      DOM.inputStudentName.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') requireAuth(() => addSingleStudent(DOM.inputStudentName.value));
+      });
+
+      // 检索防抖 (120ms)，防止快速输入时频繁重绘 DOM
+      let searchTimer = null;
+      DOM.inputSearchStudent.addEventListener('input', () => {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(updateRosterUI, 120);
+      });
+
+      // 学生标签编辑与删除 (事件委托)
+      DOM.studentChipsBox.addEventListener('click', (e) => {
+        const btnEdit = e.target.closest('.chip-action-btn.edit');
+        if (btnEdit) {
+          const name = btnEdit.getAttribute('data-name');
+          requireAuth(() => openEditModal(name));
+          return;
+        }
+        const btnDel = e.target.closest('.chip-action-btn.delete');
+        if (btnDel) {
+          const name = btnDel.getAttribute('data-name');
+          requireAuth(() => {
+            triggerConfirmDialog(
+              '删除学生确认',
+              `确定要从班级名单中移除 <strong>${escapeHtml(name)}</strong> 同学吗？`,
+              () => deleteStudent(name)
+            );
+          });
+        }
+      });
+
+      // 恢复默认名单
+      DOM.btnResetRoster.addEventListener('click', () => {
+        requireAuth(() => {
+          triggerConfirmDialog(
+            '恢复预设班级名单',
+            `此操作将把当前名单重置为系统内置的 <strong>${DEFAULT_ROSTER.length}</strong> 人默认名单，是否继续？`,
+            () => {
+              AppState.roster = DEFAULT_ROSTER.slice();
+              saveRoster();
+              showToast('已恢复默认班级名单', 'success');
+            }
+          );
+        });
+      });
+
+      // 清空名单
+      DOM.btnClearRoster.addEventListener('click', () => {
+        if (AppState.roster.length === 0) {
+          showToast('名单已为空', 'info');
+          return;
+        }
+        requireAuth(() => {
+          triggerConfirmDialog(
+            '清空班级名单',
+            '<span style="color: var(--accent-rose);">确定要清空全部学生名单吗？清空后将无法点名。</span>',
+            () => {
+              AppState.roster = [];
+              saveRoster();
+              resetStageToIdle();
+              showToast('已清空班级学生名单', 'info');
+            }
+          );
+        });
+      });
+
+      // 清空历史记录
+      DOM.btnClearHistory.addEventListener('click', () => {
+        if (AppState.history.length === 0) {
+          showToast('历史记录已为空', 'info');
+          return;
+        }
+        requireAuth(() => {
+          triggerConfirmDialog(
+            '清空点名历史',
+            '确定要清空当前所有最近点名历史记录吗？',
+            () => {
+              AppState.history = [];
+              saveHistory();
+              showToast('已清空全部点名记录', 'info');
+            }
+          );
+        });
+      });
+
+      // 批量导入与编辑确认
+      DOM.btnOpenBatchModal.addEventListener('click', () => {
+        requireAuth(() => {
+          openModal('modalBatchImport');
+          DOM.textareaBatchNames.focus();
+        });
+      });
+      DOM.btnConfirmBatchImport.addEventListener('click', handleBatchImport);
+
+      DOM.btnConfirmEditStudent.addEventListener('click', saveEditedStudent);
+      DOM.inputEditNewName.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') saveEditedStudent();
+      });
+
+      DOM.btnConfirmExecute.addEventListener('click', () => {
+        if (typeof AppState.pendingConfirmFn === 'function') AppState.pendingConfirmFn();
+        closeModal('modalConfirmAction');
+      });
+
+      // 模态框关闭
+      const closeBtns = document.querySelectorAll('[data-close]');
+      for (let i = 0; i < closeBtns.length; i++) {
+        closeBtns[i].addEventListener('click', function() {
+          closeModal(this.getAttribute('data-close'));
+        });
+      }
+      const overlays = document.querySelectorAll('.modal-overlay');
+      for (let i = 0; i < overlays.length; i++) {
+        overlays[i].addEventListener('click', function(e) {
+          if (e.target === this) this.classList.remove('active');
+        });
+      }
+
+      // JSON 导入导出
+      DOM.btnExportJson.addEventListener('click', exportRosterToJson);
+      DOM.btnTriggerImportJson.addEventListener('click', () => {
+        requireAuth(() => {
+          DOM.fileInputJson.value = '';
+          DOM.fileInputJson.click();
+        });
+      });
+      DOM.fileInputJson.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          importRosterFromJsonFile(e.target.files[0]);
+        }
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      cacheDOM();
+      buildWeightMap();
+      loadSavedData();
+      startClock();
+      updateAudioUI();
+      initEventListeners();
+      updateAuthUI();
+      updateRosterUI();
+      updateHistoryUI();
+    });
+  </script>
+</body>
+</html>
