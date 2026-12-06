@@ -1,0 +1,1224 @@
+/**
+ * 我们的两个人 - 核心业务逻辑
+ * 纯原生 ES6 + Supabase JS SDK v2，无第三方构建依赖
+ */
+(function () {
+  'use strict';
+
+  const cfg = window.APP_CONFIG || {};
+  const isConfigured =
+    cfg.SUPABASE_URL &&
+    cfg.SUPABASE_ANON_KEY &&
+    !cfg.SUPABASE_URL.includes('YOUR_PROJECT_ID') &&
+    !cfg.SUPABASE_ANON_KEY.includes('YOUR_SUPABASE');
+
+  const supabaseClient = isConfigured
+    ? window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY)
+    : null;
+
+  const BUCKET = cfg.STORAGE_BUCKET || 'couple-media';
+
+  // 全局内存状态（退出登录时必须彻底清空）
+  const state = {
+    session: null,
+    user: null,
+    coupleId: null,
+    couple: null,
+    profiles: [],
+    memories: [],
+    diaries: [],
+    anniversaries: [],
+    messages: [],
+    diaryFilter: 'all',
+    realtimeChannel: null,
+    signedUrlCache: new Map(), // path -> { url, expiresAt }
+    diaryAutosaveTimer: null
+  };
+
+  // DOM 快捷引用
+  const $ = (id) => document.getElementById(id);
+
+  const els = {
+    bootLoader: $('boot-loader'),
+    loginView: $('login-view'),
+    appShell: $('app-shell'),
+    configWarning: $('config-warning'),
+    loginForm: $('login-form'),
+    loginEmail: $('login-email'),
+    loginPassword: $('login-password'),
+    loginError: $('login-error'),
+    loginSubmit: $('login-submit'),
+    networkBanner: $('network-banner'),
+    syncStatus: $('sync-status'),
+    toastContainer: $('toast-container')
+  };
+
+  // =========================================================================
+  // 工具函数
+  // =========================================================================
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function showToast(message, type = 'info') {
+    const div = document.createElement('div');
+    div.className = `toast ${type === 'success' ? 'toast-success' : type === 'error' ? 'toast-error' : ''}`;
+    div.textContent = message;
+    els.toastContainer.appendChild(div);
+    setTimeout(() => div.remove(), 3200);
+  }
+
+  function todayIsoDate() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  function formatChineseDate(isoDate) {
+    if (!isoDate) return '-';
+    const [y, m, d] = isoDate.split('-').map(Number);
+    const dt = new Date(y, m - 1, d);
+    const weekdays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+    return `${y}年${m}月${d}日 ${weekdays[dt.getDay()]}`;
+  }
+
+  function formatTimestamp(ts) {
+    if (!ts) return '';
+    const d = new Date(ts);
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    const hh = String(d.getHours()).padStart(2, '0');
+    const mm = String(d.getMinutes()).padStart(2, '0');
+    return `${month}-${day} ${hh}:${mm}`;
+  }
+
+  function daysBetween(startIso, endIso) {
+    const [sy, sm, sd] = startIso.split('-').map(Number);
+    const [ey, em, ed] = endIso.split('-').map(Number);
+    const startUtc = Date.UTC(sy, sm - 1, sd);
+    const endUtc = Date.UTC(ey, em - 1, ed);
+    return Math.floor((endUtc - startUtc) / 86400000);
+  }
+
+  function calcNextAnniversaryDays(eventDateIso, isAnnual) {
+    const todayStr = todayIsoDate();
+    if (!isAnnual) {
+      return daysBetween(todayStr, eventDateIso);
+    }
+    const [ty, tm, td] = todayStr.split('-').map(Number);
+    const [, em, ed] = eventDateIso.split('-').map(Number);
+    let targetYear = ty;
+    if (em < tm || (em === tm && ed < td)) {
+      targetYear += 1;
+    }
+    const nextIso = `${targetYear}-${String(em).padStart(2, '0')}-${String(ed).padStart(2, '0')}`;
+    return daysBetween(todayStr, nextIso);
+  }
+
+  function applyTheme(theme) {
+    const valid = ['cream', 'blush', 'latte'].includes(theme) ? theme : 'cream';
+    document.documentElement.setAttribute('data-theme', valid);
+    const themeColorMap = { cream: '#FAF6F0', blush: '#FCF6F5', latte: '#F5EFE8' };
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', themeColorMap[valid]);
+  }
+
+  function getProfileById(userId) {
+    return state.profiles.find((p) => p.id === userId) || null;
+  }
+
+  function getNickname(userId) {
+    const p = getProfileById(userId);
+    if (p && p.nickname) return p.nickname;
+    return userId === state.user?.id ? '我' : '伴侣';
+  }
+
+  // 客户端压缩图片，加快手机上传速度并节省空间
+  function compressImage(file, maxWidth = 1600, quality = 0.85) {
+    return new Promise((resolve, reject) => {
+      if (file.type === 'image/gif') {
+        resolve(file);
+        return;
+      }
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('图片读取失败'));
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('图片解析失败'));
+        img.onload = () => {
+          let { width, height } = img;
+          if (width > maxWidth) {
+            height = Math.round((height * maxWidth) / width);
+            width = maxWidth;
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+          canvas.toBlob(
+            (blob) => {
+              if (!blob) reject(new Error('图片压缩失败'));
+              else resolve(blob);
+            },
+            'image/jpeg',
+            quality
+          );
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  // 获取私有 Storage 文件的签名 URL（带 45 分钟内存缓存）
+  async function getSignedUrl(path) {
+    if (!path || !supabaseClient) return '';
+    const cached = state.signedUrlCache.get(path);
+    const now = Date.now();
+    if (cached && cached.expiresAt > now + 60_000) {
+      return cached.url;
+    }
+    const { data, error } = await supabaseClient.storage
+      .from(BUCKET)
+      .createSignedUrl(path, 3600);
+    if (error || !data?.signedUrl) {
+      return '';
+    }
+    state.signedUrlCache.set(path, {
+      url: data.signedUrl,
+      expiresAt: now + 3600 * 1000
+    });
+    return data.signedUrl;
+  }
+
+  function renderAvatarElement(container, profile, fallbackLabel) {
+    if (!container) return;
+    const label = (profile?.nickname || fallbackLabel || '爱').slice(0, 1);
+    container.innerHTML = '';
+    if (profile?.avatar_path) {
+      const img = document.createElement('img');
+      img.alt = `${profile.nickname || fallbackLabel}头像`;
+      container.appendChild(img);
+      getSignedUrl(profile.avatar_path).then((url) => {
+        if (url) img.src = url;
+        else container.textContent = label;
+      });
+    } else {
+      container.textContent = label;
+    }
+  }
+
+  // =========================================================================
+  // 认证与空间数据清理
+  // =========================================================================
+  function clearPrivateState() {
+    if (state.realtimeChannel && supabaseClient) {
+      supabaseClient.removeChannel(state.realtimeChannel);
+      state.realtimeChannel = null;
+    }
+    clearTimeout(state.diaryAutosaveTimer);
+    state.session = null;
+    state.user = null;
+    state.coupleId = null;
+    state.couple = null;
+    state.profiles = [];
+    state.memories = [];
+    state.diaries = [];
+    state.anniversaries = [];
+    state.messages = [];
+    state.signedUrlCache.clear();
+
+    // 清空 DOM 中的私人内容
+    ['home-recent-memories', 'home-recent-diaries', 'memories-list', 'diaries-list', 'anniversaries-list', 'messages-list', 'next-anniversary-banner'].forEach((id) => {
+      const el = $(id);
+      if (el) el.innerHTML = '';
+    });
+    $('home-avatar-me').innerHTML = '';
+    $('home-avatar-partner').innerHTML = '';
+    $('settings-avatar-preview').innerHTML = '';
+    applyTheme('cream');
+  }
+
+  function showLoginView() {
+    els.bootLoader.classList.add('hidden');
+    els.appShell.classList.add('hidden');
+    els.loginView.classList.remove('hidden');
+  }
+
+  function showAppShell() {
+    els.bootLoader.classList.add('hidden');
+    els.loginView.classList.add('hidden');
+    els.appShell.classList.remove('hidden');
+  }
+
+  // =========================================================================
+  // 数据加载与 Realtime 实时同步
+  // =========================================================================
+  async function loadCoupleContextAndData() {
+    if (!supabaseClient || !state.user) return;
+
+    // 1. 查询当前用户所属的 couple_members（严格双人空间校验）
+    const { data: memberRow, error: memberErr } = await supabaseClient
+      .from('couple_members')
+      .select('couple_id')
+      .eq('user_id', state.user.id)
+      .maybeSingle();
+
+    if (memberErr || !memberRow) {
+      showToast('该账号尚未绑定双人空间，请联系管理员配置。', 'error');
+      await supabaseClient.auth.signOut();
+      clearPrivateState();
+      showLoginView();
+      return;
+    }
+
+    state.coupleId = memberRow.couple_id;
+
+    // 2. 并行拉取空间、双方资料、回忆、日记、纪念日、留言
+    const [coupleRes, profilesRes, memoriesRes, diariesRes, annivRes, msgRes] = await Promise.all([
+      supabaseClient.from('couples').select('*').eq('id', state.coupleId).single(),
+      supabaseClient.from('profiles').select('*').eq('couple_id', state.coupleId),
+      supabaseClient
+        .from('memories')
+        .select('*')
+        .eq('couple_id', state.coupleId)
+        .order('memory_date', { ascending: false })
+        .order('created_at', { ascending: false }),
+      supabaseClient
+        .from('diaries')
+        .select('*')
+        .eq('couple_id', state.coupleId)
+        .order('diary_date', { ascending: false })
+        .order('created_at', { ascending: false }),
+      supabaseClient
+        .from('anniversaries')
+        .select('*')
+        .eq('couple_id', state.coupleId)
+        .order('event_date', { ascending: true }),
+      supabaseClient
+        .from('messages')
+        .select('*')
+        .eq('couple_id', state.coupleId)
+        .order('created_at', { ascending: false })
+        .limit(100)
+    ]);
+
+    if (coupleRes.error) {
+      showToast('加载空间数据失败，请检查网络后重试', 'error');
+      return;
+    }
+
+    state.couple = coupleRes.data;
+    state.profiles = profilesRes.data || [];
+    state.memories = memoriesRes.data || [];
+    state.diaries = diariesRes.data || [];
+    state.anniversaries = annivRes.data || [];
+    state.messages = msgRes.data || [];
+
+    // 若当前用户还没有 profile 记录，自动初始化一条
+    if (!getProfileById(state.user.id)) {
+      const defaultName = (state.user.email || '我').split('@')[0];
+      const { data: newProfile } = await supabaseClient
+        .from('profiles')
+        .insert({ id: state.user.id, couple_id: state.coupleId, nickname: defaultName })
+        .select()
+        .single();
+      if (newProfile) state.profiles.push(newProfile);
+    }
+
+    renderAll();
+    setupRealtimeSubscription();
+  }
+
+  function setupRealtimeSubscription() {
+    if (!supabaseClient || !state.coupleId) return;
+    if (state.realtimeChannel) {
+      supabaseClient.removeChannel(state.realtimeChannel);
+    }
+
+    const filter = `couple_id=eq.${state.coupleId}`;
+    const channel = supabaseClient
+      .channel(`couple-space-${state.coupleId}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'couples', filter: `id=eq.${state.coupleId}` }, () => refreshSection('couples'))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles', filter }, () => refreshSection('profiles'))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'memories', filter }, () => refreshSection('memories'))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'diaries', filter }, () => refreshSection('diaries'))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'anniversaries', filter }, () => refreshSection('anniversaries'))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'messages', filter }, () => refreshSection('messages'))
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') {
+          els.syncStatus.textContent = '实时同步中';
+          els.syncStatus.classList.remove('offline');
+        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+          els.syncStatus.textContent = '同步重连中';
+          els.syncStatus.classList.add('offline');
+        }
+      });
+
+    state.realtimeChannel = channel;
+  }
+
+  async function refreshSection(section) {
+    if (!supabaseClient || !state.coupleId) return;
+    if (section === 'couples') {
+      const { data } = await supabaseClient.from('couples').select('*').eq('id', state.coupleId).single();
+      if (data) state.couple = data;
+      renderHome();
+      renderSettings();
+    } else if (section === 'profiles') {
+      const { data } = await supabaseClient.from('profiles').select('*').eq('couple_id', state.coupleId);
+      if (data) state.profiles = data;
+      renderHome();
+      renderMessages();
+      renderSettings();
+    } else if (section === 'memories') {
+      const { data } = await supabaseClient
+        .from('memories')
+        .select('*')
+        .eq('couple_id', state.coupleId)
+        .order('memory_date', { ascending: false })
+        .order('created_at', { ascending: false });
+      if (data) state.memories = data;
+      renderHome();
+      renderMemories();
+    } else if (section === 'diaries') {
+      const { data } = await supabaseClient
+        .from('diaries')
+        .select('*')
+        .eq('couple_id', state.coupleId)
+        .order('diary_date', { ascending: false })
+        .order('created_at', { ascending: false });
+      if (data) state.diaries = data;
+      renderHome();
+      renderDiaries();
+    } else if (section === 'anniversaries') {
+      const { data } = await supabaseClient
+        .from('anniversaries')
+        .select('*')
+        .eq('couple_id', state.coupleId)
+        .order('event_date', { ascending: true });
+      if (data) state.anniversaries = data;
+      renderAnniversaries();
+    } else if (section === 'messages') {
+      const { data } = await supabaseClient
+        .from('messages')
+        .select('*')
+        .eq('couple_id', state.coupleId)
+        .order('created_at', { ascending: false })
+        .limit(100);
+      if (data) state.messages = data;
+      renderMessages();
+    }
+  }
+
+  // =========================================================================
+  // 渲染各模块
+  // =========================================================================
+  function renderAll() {
+    renderHome();
+    renderMemories();
+    renderDiaries();
+    renderAnniversaries();
+    renderMessages();
+    renderSettings();
+  }
+
+  function renderHome() {
+    if (!state.couple) return;
+    applyTheme(state.couple.theme);
+    $('space-title').textContent = state.couple.name || '我们的两个人';
+
+    const myProfile = getProfileById(state.user.id);
+    const partnerProfile = state.profiles.find((p) => p.id !== state.user.id) || null;
+
+    renderAvatarElement($('home-avatar-me'), myProfile, '我');
+    renderAvatarElement($('home-avatar-partner'), partnerProfile, '伴');
+    $('home-name-me').textContent = myProfile?.nickname || '我';
+    $('home-name-partner').textContent = partnerProfile?.nickname || '等待伴侣加入';
+
+    const todayStr = todayIsoDate();
+    const diff = daysBetween(state.couple.start_date, todayStr);
+    const totalDays = diff >= 0 ? diff + 1 : 0;
+    $('home-days-count').textContent = totalDays;
+    $('home-start-date').textContent = formatChineseDate(state.couple.start_date);
+    $('home-today-date').textContent = formatChineseDate(todayStr);
+    $('home-greeting-text').textContent = state.couple.daily_greeting || '今天也要一起好好生活呀';
+
+    // 最近照片（最多 4 张）
+    const recentMemWrap = $('home-recent-memories');
+    recentMemWrap.innerHTML = '';
+    const recentMems = state.memories.slice(0, 4);
+    if (!recentMems.length) {
+      recentMemWrap.innerHTML = '<div class="empty-state" style="grid-column: span 2;">还没有照片回忆，去添加第一张吧</div>';
+    } else {
+      recentMems.forEach((m) => {
+        const card = document.createElement('div');
+        card.className = 'recent-memory-item';
+        const img = document.createElement('img');
+        img.alt = m.title;
+        img.loading = 'lazy';
+        const caption = document.createElement('div');
+        caption.className = 'recent-memory-caption';
+        caption.textContent = m.title;
+        card.appendChild(img);
+        card.appendChild(caption);
+        card.addEventListener('click', () => openLightbox(m));
+        recentMemWrap.appendChild(card);
+        getSignedUrl(m.photo_path).then((url) => {
+          if (url) img.src = url;
+        });
+      });
+    }
+
+    // 最近日记（最多 3 篇）
+    const recentDiaryWrap = $('home-recent-diaries');
+    recentDiaryWrap.innerHTML = '';
+    const recentDiaries = state.diaries.slice(0, 3);
+    if (!recentDiaries.length) {
+      recentDiaryWrap.innerHTML = '<div class="empty-state">还没有写下日记</div>';
+    } else {
+      recentDiaries.forEach((d) => {
+        const item = document.createElement('div');
+        item.className = 'recent-diary-item';
+        item.innerHTML = `
+          <h4>${escapeHtml(d.title)}</h4>
+          <p>${escapeHtml(d.content)}</p>
+        `;
+        item.addEventListener('click', () => switchTab('diaries'));
+        recentDiaryWrap.appendChild(item);
+      });
+    }
+  }
+
+  function renderMemories() {
+    const list = $('memories-list');
+    list.innerHTML = '';
+    if (!state.memories.length) {
+      list.innerHTML = '<div class="empty-state" style="grid-column: 1 / -1;">还没有回忆记录，点击右上角「+ 添加回忆」留下第一张合照吧。</div>';
+      return;
+    }
+
+    state.memories.forEach((m) => {
+      const card = document.createElement('article');
+      card.className = 'memory-card';
+      card.innerHTML = `
+        <div class="memory-photo-wrap"><img alt="${escapeHtml(m.title)}" loading="lazy" /></div>
+        <div class="memory-body">
+          <div class="memory-meta">
+            <span>${escapeHtml(m.memory_date)}</span>
+            <span>由 ${escapeHtml(getNickname(m.author_id))} 记录</span>
+          </div>
+          <h3 class="memory-title">${escapeHtml(m.title)}</h3>
+          ${m.description ? `<p class="memory-desc">${escapeHtml(m.description)}</p>` : ''}
+          <div class="card-actions">
+            <button type="button" class="btn-link" data-action="edit">编辑</button>
+            <button type="button" class="btn-link btn-link-danger" data-action="delete">删除</button>
+          </div>
+        </div>
+      `;
+      const imgEl = card.querySelector('img');
+      getSignedUrl(m.photo_path).then((url) => {
+        if (url) imgEl.src = url;
+      });
+      card.querySelector('.memory-photo-wrap').addEventListener('click', () => openLightbox(m));
+      card.querySelector('[data-action="edit"]').addEventListener('click', () => openMemoryModal(m));
+      card.querySelector('[data-action="delete"]').addEventListener('click', () => deleteMemory(m));
+      list.appendChild(card);
+    });
+  }
+
+  function renderDiaries() {
+    const list = $('diaries-list');
+    list.innerHTML = '';
+
+    const filtered = state.diaries.filter((d) => {
+      if (state.diaryFilter === 'shared') return d.is_shared;
+      if (state.diaryFilter === 'personal') return !d.is_shared;
+      return true;
+    });
+
+    if (!filtered.length) {
+      list.innerHTML = '<div class="empty-state">这个分类下还没有日记，写下今天的故事吧。</div>';
+      return;
+    }
+
+    filtered.forEach((d) => {
+      const canEdit = d.is_shared || d.author_id === state.user.id;
+      const card = document.createElement('article');
+      card.className = 'diary-card';
+      card.innerHTML = `
+        <div class="diary-head">
+          <span class="badge ${d.is_shared ? 'badge-shared' : ''}">${d.is_shared ? '共同日记' : '个人日记'}</span>
+          <span class="hint-text">${escapeHtml(d.diary_date)} · ${escapeHtml(getNickname(d.author_id))}</span>
+        </div>
+        <h3 class="diary-title">${escapeHtml(d.title)}</h3>
+        <p class="diary-content">${escapeHtml(d.content)}</p>
+        ${canEdit ? `
+          <div class="card-actions">
+            <button type="button" class="btn-link" data-action="edit">编辑</button>
+            <button type="button" class="btn-link btn-link-danger" data-action="delete">删除</button>
+          </div>` : ''}
+      `;
+      if (canEdit) {
+        card.querySelector('[data-action="edit"]').addEventListener('click', () => openDiaryModal(d));
+        card.querySelector('[data-action="delete"]').addEventListener('click', () => deleteDiary(d));
+      }
+      list.appendChild(card);
+    });
+  }
+
+  function renderAnniversaries() {
+    const banner = $('next-anniversary-banner');
+    const list = $('anniversaries-list');
+    list.innerHTML = '';
+
+    if (!state.anniversaries.length) {
+      banner.classList.add('hidden');
+      list.innerHTML = '<div class="empty-state">还没有添加纪念日或重要日期。</div>';
+      return;
+    }
+
+    const enriched = state.anniversaries
+      .map((a) => ({
+        ...a,
+        daysLeft: calcNextAnniversaryDays(a.event_date, a.is_annual)
+      }))
+      .sort((a, b) => {
+        const aFuture = a.daysLeft >= 0;
+        const bFuture = b.daysLeft >= 0;
+        if (aFuture && !bFuture) return -1;
+        if (!aFuture && bFuture) return 1;
+        return a.daysLeft - b.daysLeft;
+      });
+
+    const nextUpcoming = enriched.find((a) => a.daysLeft >= 0);
+    if (nextUpcoming) {
+      banner.classList.remove('hidden');
+      banner.innerHTML = `
+        <div>
+          <div class="hint-text">下一个重要日子</div>
+          <strong>${escapeHtml(nextUpcoming.title)}</strong>
+          <div class="hint-text">${escapeHtml(nextUpcoming.event_date)}${nextUpcoming.note ? ' · ' + escapeHtml(nextUpcoming.note) : ''}</div>
+        </div>
+        <div class="next-days">${nextUpcoming.daysLeft === 0 ? '就是今天' : `还有 ${nextUpcoming.daysLeft} 天`}</div>
+      `;
+    } else {
+      banner.classList.add('hidden');
+    }
+
+    enriched.forEach((a) => {
+      let countdownText = '';
+      if (a.daysLeft === 0) countdownText = '就是今天';
+      else if (a.daysLeft > 0) countdownText = `还有 ${a.daysLeft} 天`;
+      else countdownText = `已过去 ${Math.abs(a.daysLeft)} 天`;
+
+      const card = document.createElement('article');
+      card.className = 'anniversary-card';
+      card.innerHTML = `
+        <div class="anniversary-info">
+          <span class="badge">${escapeHtml(a.category)}</span>
+          <h3>${escapeHtml(a.title)}</h3>
+          <div class="hint-text">${escapeHtml(a.event_date)}${a.is_annual ? ' · 每年重复' : ''}${a.note ? ' · ' + escapeHtml(a.note) : ''}</div>
+        </div>
+        <div class="anniversary-right">
+          <span class="countdown-chip">${countdownText}</span>
+          <div class="card-actions" style="border-top:none;padding-top:0;margin-top:0;">
+            <button type="button" class="btn-link" data-action="edit">编辑</button>
+            <button type="button" class="btn-link btn-link-danger" data-action="delete">删除</button>
+          </div>
+        </div>
+      `;
+      card.querySelector('[data-action="edit"]').addEventListener('click', () => openAnniversaryModal(a));
+      card.querySelector('[data-action="delete"]').addEventListener('click', () => deleteAnniversary(a));
+      list.appendChild(card);
+    });
+  }
+
+  function renderMessages() {
+    const list = $('messages-list');
+    list.innerHTML = '';
+    if (!state.messages.length) {
+      list.innerHTML = '<div class="empty-state">留言板还是空的，留下一句温暖的话吧。</div>';
+      return;
+    }
+
+    state.messages.forEach((msg) => {
+      const profile = getProfileById(msg.author_id);
+      const isMine = msg.author_id === state.user.id;
+      const card = document.createElement('article');
+      card.className = 'message-card';
+      card.innerHTML = `
+        <div class="avatar"></div>
+        <div class="message-body">
+          <div class="message-head">
+            <div>
+              <span class="message-author">${escapeHtml(getNickname(msg.author_id))}</span>
+              <span class="hint-text"> · ${escapeHtml(formatTimestamp(msg.created_at))}</span>
+            </div>
+            ${isMine ? '<button type="button" class="btn-link btn-link-danger" data-action="delete">删除</button>' : ''}
+          </div>
+          <p class="message-text">${escapeHtml(msg.content)}</p>
+        </div>
+      `;
+      renderAvatarElement(card.querySelector('.avatar'), profile, getNickname(msg.author_id));
+      if (isMine) {
+        card.querySelector('[data-action="delete"]').addEventListener('click', () => deleteMessage(msg));
+      }
+      list.appendChild(card);
+    });
+  }
+
+  function renderSettings() {
+    if (!state.user || !state.couple) return;
+    const myProfile = getProfileById(state.user.id);
+    renderAvatarElement($('settings-avatar-preview'), myProfile, '我');
+    $('settings-nickname').value = myProfile?.nickname || '';
+    $('settings-space-name').value = state.couple.name || '我们的两个人';
+    $('settings-start-date').value = state.couple.start_date || todayIsoDate();
+    $('settings-theme').value = state.couple.theme || 'cream';
+    $('settings-user-email').textContent = state.user.email || '-';
+  }
+
+  // =========================================================================
+  // 交互与弹窗控制
+  // =========================================================================
+  function switchTab(tabName) {
+    document.querySelectorAll('.nav-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.tab === tabName);
+    });
+    document.querySelectorAll('.tab-panel').forEach((panel) => {
+      panel.classList.toggle('active', panel.id === `tab-${tabName}`);
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function openModal(id) {
+    $(id).classList.remove('hidden');
+  }
+
+  function closeModal(id) {
+    $(id).classList.add('hidden');
+  }
+
+  async function openLightbox(memory) {
+    $('lightbox-title').textContent = memory.title;
+    $('lightbox-date').textContent = memory.memory_date;
+    $('lightbox-desc').textContent = memory.description || '';
+    $('lightbox-img').src = '';
+    openModal('lightbox-modal');
+    const url = await getSignedUrl(memory.photo_path);
+    if (url) $('lightbox-img').src = url;
+  }
+
+  function openMemoryModal(memory = null) {
+    $('memory-id').value = memory ? memory.id : '';
+    $('memory-modal-title').textContent = memory ? '编辑回忆' : '添加回忆';
+    $('memory-photo-hint').textContent = memory ? '(不选则保留原图)' : '(必选)';
+    $('memory-photo').value = '';
+    $('memory-title').value = memory ? memory.title : '';
+    $('memory-date').value = memory ? memory.memory_date : todayIsoDate();
+    $('memory-desc').value = memory ? memory.description : '';
+
+    const preview = $('memory-photo-preview');
+    preview.classList.add('hidden');
+    preview.src = '';
+    if (memory?.photo_path) {
+      getSignedUrl(memory.photo_path).then((url) => {
+        if (url) {
+          preview.src = url;
+          preview.classList.remove('hidden');
+        }
+      });
+    }
+    openModal('memory-modal');
+  }
+
+  function openDiaryModal(diary = null) {
+    $('diary-id').value = diary ? diary.id : '';
+    $('diary-modal-title').textContent = diary ? '编辑日记' : '写日记';
+    $('diary-title').value = diary ? diary.title : '';
+    $('diary-date').value = diary ? diary.diary_date : todayIsoDate();
+    $('diary-type').value = diary ? String(diary.is_shared) : 'false';
+    $('diary-content').value = diary ? diary.content : '';
+    $('diary-autosave-status').textContent = diary ? '编辑现有日记时将自动保存更改' : '请填写后点击保存日记';
+    openModal('diary-modal');
+  }
+
+  function openAnniversaryModal(anniv = null) {
+    $('anniversary-id').value = anniv ? anniv.id : '';
+    $('anniversary-modal-title').textContent = anniv ? '编辑重要日期' : '添加重要日期';
+    $('anniversary-title').value = anniv ? anniv.title : '';
+    $('anniversary-date').value = anniv ? anniv.event_date : todayIsoDate();
+    $('anniversary-category').value = anniv ? anniv.category : '纪念日';
+    $('anniversary-annual').checked = anniv ? anniv.is_annual : true;
+    $('anniversary-note').value = anniv ? anniv.note : '';
+    openModal('anniversary-modal');
+  }
+
+  // =========================================================================
+  // CRUD 操作
+  // =========================================================================
+  async function deleteMemory(memory) {
+    if (!confirm('确定删除这条回忆吗？照片也会一并从云端删除。')) return;
+    const { error } = await supabaseClient.from('memories').delete().eq('id', memory.id);
+    if (error) {
+      showToast('删除失败：' + error.message, 'error');
+      return;
+    }
+    if (memory.photo_path) {
+      await supabaseClient.storage.from(BUCKET).remove([memory.photo_path]);
+    }
+    showToast('回忆已删除', 'success');
+    await refreshSection('memories');
+  }
+
+  async function deleteDiary(diary) {
+    if (!confirm(`确定删除日记《${diary.title}》吗？`)) return;
+    const { error } = await supabaseClient.from('diaries').delete().eq('id', diary.id);
+    if (error) {
+      showToast('删除失败：' + error.message, 'error');
+      return;
+    }
+    showToast('日记已删除', 'success');
+    await refreshSection('diaries');
+  }
+
+  async function deleteAnniversary(anniv) {
+    if (!confirm(`确定删除「${anniv.title}」吗？`)) return;
+    const { error } = await supabaseClient.from('anniversaries').delete().eq('id', anniv.id);
+    if (error) {
+      showToast('删除失败：' + error.message, 'error');
+      return;
+    }
+    showToast('已删除该日期', 'success');
+    await refreshSection('anniversaries');
+  }
+
+  async function deleteMessage(msg) {
+    if (!confirm('确定撤回这条留言吗？')) return;
+    const { error } = await supabaseClient.from('messages').delete().eq('id', msg.id);
+    if (error) {
+      showToast('删除失败：' + error.message, 'error');
+      return;
+    }
+    showToast('留言已删除', 'success');
+    await refreshSection('messages');
+  }
+
+  async function saveDiaryRecord(isAutoSave = false) {
+    const id = $('diary-id').value;
+    const title = $('diary-title').value.trim();
+    const diaryDate = $('diary-date').value;
+    const isShared = $('diary-type').value === 'true';
+    const content = $('diary-content').value.trim();
+
+    if (!title || !content || !diaryDate) {
+      if (!isAutoSave) showToast('请填写完整标题、日期与正文', 'error');
+      return;
+    }
+
+    const btn = $('diary-submit-btn');
+    if (!isAutoSave) btn.disabled = true;
+
+    let result;
+    if (id) {
+      result = await supabaseClient
+        .from('diaries')
+        .update({ title, diary_date: diaryDate, is_shared: isShared, content })
+        .eq('id', id)
+        .select()
+        .single();
+    } else {
+      result = await supabaseClient
+        .from('diaries')
+        .insert({
+          couple_id: state.coupleId,
+          author_id: state.user.id,
+          title,
+          diary_date: diaryDate,
+          is_shared: isShared,
+          content
+        })
+        .select()
+        .single();
+      if (result.data) $('diary-id').value = result.data.id;
+    }
+
+    if (!isAutoSave) btn.disabled = false;
+
+    if (result.error) {
+      showToast('保存日记失败：' + result.error.message, 'error');
+      return;
+    }
+
+    const nowTime = new Date().toTimeString().slice(0, 8);
+    $('diary-autosave-status').textContent = `已同步至云端 (${nowTime})`;
+    if (!isAutoSave) {
+      showToast('日记已保存', 'success');
+      closeModal('diary-modal');
+    }
+    await refreshSection('diaries');
+  }
+
+  // =========================================================================
+  // 事件绑定
+  // =========================================================================
+  function bindEvents() {
+    // 导航切换
+    document.querySelectorAll('.nav-btn').forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+    document.querySelectorAll('[data-goto]').forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.goto));
+    });
+
+    // 关闭弹窗
+    document.querySelectorAll('[data-close-modal]').forEach((el) => {
+      el.addEventListener('click', () => closeModal(el.dataset.closeModal));
+    });
+
+    // 登录表单
+    els.loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!supabaseClient) return;
+      els.loginError.classList.add('hidden');
+      els.loginSubmit.disabled = true;
+      els.loginSubmit.textContent = '登录中...';
+
+      const email = els.loginEmail.value.trim();
+      const password = els.loginPassword.value;
+
+      const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      els.loginSubmit.disabled = false;
+      els.loginSubmit.textContent = '进入我们的空间';
+
+      if (error) {
+        els.loginError.textContent = '邮箱或密码不正确，请重试。';
+        els.loginError.classList.remove('hidden');
+        return;
+      }
+
+      state.session = data.session;
+      state.user = data.user;
+      els.loginPassword.value = '';
+      showAppShell();
+      await loadCoupleContextAndData();
+    });
+
+    // 今日问候修改
+    $('edit-greeting-btn').addEventListener('click', () => {
+      $('greeting-input').value = state.couple?.daily_greeting || '';
+      $('greeting-form').classList.remove('hidden');
+      $('greeting-input').focus();
+    });
+    $('cancel-greeting-btn').addEventListener('click', () => {
+      $('greeting-form').classList.add('hidden');
+    });
+    $('greeting-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const text = $('greeting-input').value.trim();
+      if (!text) return;
+      const { error } = await supabaseClient
+        .from('couples')
+        .update({ daily_greeting: text })
+        .eq('id', state.coupleId);
+      if (error) {
+        showToast('保存问候失败：' + error.message, 'error');
+        return;
+      }
+      $('greeting-form').classList.add('hidden');
+      showToast('今日问候已更新', 'success');
+      await refreshSection('couples');
+    });
+
+    // 回忆弹窗与表单
+    $('open-memory-modal-btn').addEventListener('click', () => openMemoryModal(null));
+    $('memory-photo').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const preview = $('memory-photo-preview');
+      preview.src = URL.createObjectURL(file);
+      preview.classList.remove('hidden');
+    });
+    $('memory-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = $('memory-id').value;
+      const file = $('memory-photo').files?.[0];
+      const title = $('memory-title').value.trim();
+      const memoryDate = $('memory-date').value;
+      const description = $('memory-desc').value.trim();
+
+      if (!id && !file) {
+        showToast('请选择要上传的照片', 'error');
+        return;
+      }
+
+      const btn = $('memory-submit-btn');
+      btn.disabled = true;
+      btn.textContent = '上传保存中...';
+
+      try {
+        let newPhotoPath = null;
+        if (file) {
+          const compressed = await compressImage(file);
+          const ext = file.type === 'image/gif' ? 'gif' : 'jpg';
+          newPhotoPath = `${state.coupleId}/memories/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
+          const { error: uploadErr } = await supabaseClient.storage
+            .from(BUCKET)
+            .upload(newPhotoPath, compressed, { contentType: file.type === 'image/gif' ? 'image/gif' : 'image/jpeg' });
+          if (uploadErr) throw uploadErr;
+        }
+
+        if (id) {
+          const oldMemory = state.memories.find((m) => m.id === id);
+          const payload = { title, memory_date: memoryDate, description };
+          if (newPhotoPath) payload.photo_path = newPhotoPath;
+          const { error } = await supabaseClient.from('memories').update(payload).eq('id', id);
+          if (error) throw error;
+          if (newPhotoPath && oldMemory?.photo_path) {
+            await supabaseClient.storage.from(BUCKET).remove([oldMemory.photo_path]);
+          }
+          showToast('回忆已更新', 'success');
+        } else {
+          const { error } = await supabaseClient.from('memories').insert({
+            couple_id: state.coupleId,
+            author_id: state.user.id,
+            title,
+            memory_date: memoryDate,
+            description,
+            photo_path: newPhotoPath
+          });
+          if (error) throw error;
+          showToast('回忆已保存', 'success');
+        }
+        closeModal('memory-modal');
+        await refreshSection('memories');
+      } catch (err) {
+        showToast('操作失败：' + (err.message || '未知错误'), 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '保存回忆';
+      }
+    });
+
+    // 日记筛选、弹窗与自动保存
+    document.querySelectorAll('[data-diary-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-diary-filter]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.diaryFilter = btn.dataset.diaryFilter;
+        renderDiaries();
+      });
+    });
+    $('open-diary-modal-btn').addEventListener('click', () => openDiaryModal(null));
+    $('diary-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearTimeout(state.diaryAutosaveTimer);
+      await saveDiaryRecord(false);
+    });
+    ['diary-title', 'diary-content'].forEach((id) => {
+      $(id).addEventListener('input', () => {
+        if (!$('diary-id').value) return; // 仅对已创建日记开启防抖自动保存
+        $('diary-autosave-status').textContent = '正在输入...';
+        clearTimeout(state.diaryAutosaveTimer);
+        state.diaryAutosaveTimer = setTimeout(() => saveDiaryRecord(true), 1800);
+      });
+    });
+
+    // 纪念日弹窗与表单
+    $('open-anniversary-modal-btn').addEventListener('click', () => openAnniversaryModal(null));
+    $('anniversary-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = $('anniversary-id').value;
+      const payload = {
+        title: $('anniversary-title').value.trim(),
+        event_date: $('anniversary-date').value,
+        category: $('anniversary-category').value,
+        is_annual: $('anniversary-annual').checked,
+        note: $('anniversary-note').value.trim()
+      };
+
+      const btn = $('anniversary-submit-btn');
+      btn.disabled = true;
+      let res;
+      if (id) {
+        res = await supabaseClient.from('anniversaries').update(payload).eq('id', id);
+      } else {
+        res = await supabaseClient.from('anniversaries').insert({
+          ...payload,
+          couple_id: state.coupleId,
+          author_id: state.user.id
+        });
+      }
+      btn.disabled = false;
+
+      if (res.error) {
+        showToast('保存失败：' + res.error.message, 'error');
+        return;
+      }
+      showToast(id ? '日期已更新' : '日期已添加', 'success');
+      closeModal('anniversary-modal');
+      await refreshSection('anniversaries');
+    });
+
+    // 留言板发送
+    $('message-input').addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        $('message-form').requestSubmit();
+      }
+    });
+    $('message-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const content = $('message-input').value.trim();
+      if (!content) return;
+      const { error } = await supabaseClient.from('messages').insert({
+        couple_id: state.coupleId,
+        author_id: state.user.id,
+        content
+      });
+      if (error) {
+        showToast('发送失败：' + error.message, 'error');
+        return;
+      }
+      $('message-input').value = '';
+      showToast('留言已发送', 'success');
+      await refreshSection('messages');
+    });
+
+    // 设置：头像上传
+    $('avatar-file-input').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file || !state.coupleId) return;
+      try {
+        showToast('正在上传头像...', 'info');
+        const compressed = await compressImage(file, 600, 0.85);
+        const path = `${state.coupleId}/avatars/${state.user.id}_${Date.now()}.jpg`;
+        const { error: uploadErr } = await supabaseClient.storage
+          .from(BUCKET)
+          .upload(path, compressed, { contentType: 'image/jpeg' });
+        if (uploadErr) throw uploadErr;
+
+        const oldProfile = getProfileById(state.user.id);
+        const { error: updateErr } = await supabaseClient
+          .from('profiles')
+          .update({ avatar_path: path })
+          .eq('id', state.user.id);
+        if (updateErr) throw updateErr;
+
+        if (oldProfile?.avatar_path) {
+          await supabaseClient.storage.from(BUCKET).remove([oldProfile.avatar_path]);
+        }
+        showToast('头像已更新', 'success');
+        await refreshSection('profiles');
+      } catch (err) {
+        showToast('头像更新失败：' + (err.message || '未知错误'), 'error');
+      } finally {
+        e.target.value = '';
+      }
+    });
+
+    // 设置：个人昵称
+    $('profile-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const nickname = $('settings-nickname').value.trim();
+      if (!nickname) return;
+      const { error } = await supabaseClient
+        .from('profiles')
+        .update({ nickname })
+        .eq('id', state.user.id);
+      if (error) {
+        showToast('保存昵称失败：' + error.message, 'error');
+        return;
+      }
+      showToast('个人资料已保存', 'success');
+      await refreshSection('profiles');
+    });
+
+    // 设置：共同空间（名称、恋爱日期、主题）
+    $('couple-settings-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = $('settings-space-name').value.trim();
+      const startDate = $('settings-start-date').value;
+      const theme = $('settings-theme').value;
+      const { error } = await supabaseClient
+        .from('couples')
+        .update({ name, start_date: startDate, theme })
+        .eq('id', state.coupleId);
+      if (error) {
+        showToast('保存失败：' + error.message, 'error');
+        return;
+      }
+      showToast('共同空间设置已保存', 'success');
+      await refreshSection('couples');
+    });
+
+    // 退出登录
+    $('logout-btn').addEventListener('click', async () => {
+      if (supabaseClient) await supabaseClient.auth.signOut();
+      clearPrivateState();
+      showLoginView();
+      showToast('已安全退出登录', 'success');
+    });
+
+    // 网络离线与恢复监听
+    window.addEventListener('offline', () => {
+      els.networkBanner.classList.remove('hidden');
+      els.syncStatus.textContent = '网络已断开';
+      els.syncStatus.classList.add('offline');
+    });
+    window.addEventListener('online', async () => {
+      els.networkBanner.classList.add('hidden');
+      showToast('网络已恢复，正在重新同步数据...', 'info');
+      if (state.user && state.coupleId) {
+        await loadCoupleContextAndData();
+      }
+    });
+  }
+
+  // =========================================================================
+  // 启动入口
+  // =========================================================================
+  async function init() {
+    bindEvents();
+
+    if (!navigator.onLine) {
+      els.networkBanner.classList.remove('hidden');
+    }
+
+    if (!isConfigured || !supabaseClient) {
+      els.configWarning.classList.remove('hidden');
+      els.loginSubmit.disabled = true;
+      showLoginView();
+      return;
+    }
+
+    const { data } = await supabaseClient.auth.getSession();
+    if (data?.session?.user) {
+      state.session = data.session;
+      state.user = data.session.user;
+      showAppShell();
+      await loadCoupleContextAndData();
+    } else {
+      clearPrivateState();
+      showLoginView();
+    }
+
+    supabaseClient.auth.onAuthStateChange(async (event, session) => {
+      if (event === 'SIGNED_OUT' || !session) {
+        clearPrivateState();
+        showLoginView();
+      }
+    });
+  }
+
+  init();
+})();
