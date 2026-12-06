@@ -10,7 +10,7 @@ window.APP_CONFIG = {
   SUPABASE_URL: 'https://ekgzfdhmveftrpryqcsi.supabase.co/rest/v1/',
 
   // 在 Supabase Dashboard -> Project Settings -> API 中获取 Publishable Key (或 anon public key)
-  SUPABASE_ANON_KEY: sb_publishable_okaP2UpgXYVYaUEI-RINOw_x_4n9XcH',
+  SUPABASE_ANON_KEY: sb_publishable_okaP2UpgXYVYaUEI-RINOw_x_4n9XcH'
 
   // 私有图片存储桶名称（需与 supabase_init.sql 中一致）
   STORAGE_BUCKET: 'couple-media'
