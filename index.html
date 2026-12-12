@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#F8F3EB" />
   <title>我们的两个人</title>
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=3" />
 </head>
 <body>
   <!-- 断网提示条 -->
@@ -118,6 +118,15 @@
             </form>
           </div>
         </div>
+
+        <!-- 首页实时申请提醒卡片（有待回应或最新动态时自动显示） -->
+        <section id="home-requests-section" class="card home-requests-card hidden">
+          <div class="section-head">
+            <h2>来自小游戏的最新申请</h2>
+            <button type="button" class="btn-link" data-goto="games">去游戏板块</button>
+          </div>
+          <div id="home-requests-list" class="requests-list" style="margin-top: 0;"></div>
+        </section>
 
         <div class="home-grid">
           <section class="card">
@@ -479,9 +488,8 @@
     </div>
   </div>
 
-  <!-- 本地 Supabase JS SDK（如仍用 CDN 可自行切回） -->
   <script src="supabase.min.js"></script>
-  <script src="config.js"></script>
-  <script src="app.js"></script>
+  <script src="config.js?v=3"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>

@@ -96,6 +96,86 @@
   };
 
   // =========================================================================
+  // 轻量全屏烟花特效（当申请被对方同意时触发）
+  // =========================================================================
+  function launchFireworks() {
+    if (document.querySelector('.fireworks-canvas')) return;
+    const canvas = document.createElement('canvas');
+    canvas.className = 'fireworks-canvas';
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = window.innerWidth * dpr;
+    canvas.height = window.innerHeight * dpr;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+    document.body.appendChild(canvas);
+
+    const colors = ['#D89A9E', '#F2C6A0', '#E88B95', '#FFD79A', '#A8CBB7', '#F4A28C'];
+    const particles = [];
+
+    function spawnBurst(cx, cy) {
+      const count = 42;
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
+        const speed = 2.2 + Math.random() * 4.8;
+        particles.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 1.2,
+          alpha: 1,
+          decay: 0.014 + Math.random() * 0.012,
+          size: 2.5 + Math.random() * 2.5,
+          color: colors[Math.floor(Math.random() * colors.length)]
+        });
+      }
+    }
+
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    spawnBurst(w * 0.5, h * 0.35);
+    setTimeout(() => spawnBurst(w * 0.28, h * 0.42), 260);
+    setTimeout(() => spawnBurst(w * 0.72, h * 0.38), 520);
+    setTimeout(() => spawnBurst(w * 0.5, h * 0.26), 860);
+
+    let frameId;
+    function tick() {
+      ctx.clearRect(0, 0, w, h);
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.085;
+        p.vx *= 0.985;
+        p.alpha -= p.decay;
+        if (p.alpha <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+        ctx.globalAlpha = p.alpha;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      if (particles.length > 0) {
+        frameId = requestAnimationFrame(tick);
+      } else {
+        cancelAnimationFrame(frameId);
+        canvas.remove();
+      }
+    }
+    frameId = requestAnimationFrame(tick);
+
+    setTimeout(() => {
+      if (canvas.parentNode) {
+        cancelAnimationFrame(frameId);
+        canvas.remove();
+      }
+    }, 4000);
+  }
+
+  // =========================================================================
   // 工具函数
   // =========================================================================
   function escapeHtml(str) {
@@ -112,7 +192,7 @@
     div.className = `toast ${type === 'success' ? 'toast-success' : type === 'error' ? 'toast-error' : ''}`;
     div.textContent = message;
     els.toastContainer.appendChild(div);
-    setTimeout(() => div.remove(), 3200);
+    setTimeout(() => div.remove(), 3400);
   }
 
   function todayIsoDate() {
@@ -281,6 +361,7 @@
     [
       'home-recent-memories',
       'home-recent-diaries',
+      'home-requests-list',
       'memories-list',
       'diaries-list',
       'anniversaries-list',
@@ -292,6 +373,8 @@
       const el = $(id);
       if (el) el.innerHTML = '';
     });
+    const homeReqSection = $('home-requests-section');
+    if (homeReqSection) homeReqSection.classList.add('hidden');
     $('home-avatar-me').innerHTML = '';
     $('home-avatar-partner').innerHTML = '';
     $('settings-avatar-preview').innerHTML = '';
@@ -488,7 +571,20 @@
         .eq('couple_id', state.coupleId)
         .order('created_at', { ascending: false })
         .limit(50);
-      if (data) state.loveRequests = data;
+      if (data) {
+        // 检查申请方是否有请求刚刚被对方同意 -> 放烟花！
+        const prevMap = new Map(state.loveRequests.map((r) => [r.id, r]));
+        const newlyApproved = data.find((r) => {
+          const old = prevMap.get(r.id);
+          return r.sender_id === state.user.id && r.status === 'approved' && (!old || old.status !== 'approved');
+        });
+        state.loveRequests = data;
+        if (newlyApproved) {
+          launchFireworks();
+          showToast(`${getNickname(newlyApproved.responder_id)} 同意了你的「${newlyApproved.title}」！`, 'success');
+        }
+      }
+      renderHome();
       renderGames();
     } else if (section === 'game_draws') {
       const { data } = await supabaseClient
@@ -505,6 +601,48 @@
   // =========================================================================
   // 渲染各模块
   // =========================================================================
+  function createRequestCardElement(req) {
+    const statusMap = {
+      pending: { label: '等待回应', cls: 'status-pending' },
+      approved: { label: '已同意', cls: 'status-approved' },
+      declined: { label: '先婉拒了', cls: 'status-declined' },
+      completed: { label: '已兑现', cls: 'status-completed' }
+    };
+    const isSender = req.sender_id === state.user.id;
+    const st = statusMap[req.status] || statusMap.pending;
+    const card = document.createElement('article');
+    card.className = 'request-card';
+
+    let actionsHtml = '';
+    if (!isSender && req.status === 'pending') {
+      actionsHtml = `
+        <button type="button" class="btn-link" data-req-action="approved">同意</button>
+        <button type="button" class="btn-link btn-link-danger" data-req-action="declined">婉拒</button>
+      `;
+    } else if (req.status === 'approved') {
+      actionsHtml = `<button type="button" class="btn-link" data-req-action="completed">标记已兑现</button>`;
+    }
+    if (isSender) {
+      actionsHtml += `<button type="button" class="btn-link btn-link-danger" data-req-action="delete">撤回</button>`;
+    }
+
+    card.innerHTML = `
+      <div class="request-head">
+        <span class="hint-text">${escapeHtml(getNickname(req.sender_id))} 发起 · ${escapeHtml(formatTimestamp(req.created_at))}</span>
+        <span class="status-badge ${st.cls}">${st.label}</span>
+      </div>
+      <h4 class="request-title">${escapeHtml(req.title)}</h4>
+      ${req.note ? `<p class="request-note">备注：${escapeHtml(req.note)}</p>` : ''}
+      ${req.reply_note ? `<p class="request-note">回应：${escapeHtml(req.reply_note)}</p>` : ''}
+      ${actionsHtml ? `<div class="card-actions">${actionsHtml}</div>` : ''}
+    `;
+
+    card.querySelectorAll('[data-req-action]').forEach((btn) => {
+      btn.addEventListener('click', () => handleRequestAction(req, btn.dataset.reqAction));
+    });
+    return card;
+  }
+
   function renderAll() {
     renderHome();
     renderMemories();
@@ -535,6 +673,22 @@
     $('home-start-date').textContent = formatChineseDate(state.couple.start_date);
     $('home-today-date').textContent = formatChineseDate(todayStr);
     $('home-greeting-text').textContent = state.couple.daily_greeting || '今天也要一起好好生活呀';
+
+    // 首页展示待处理或已同意的最新申请（最多 3 条）
+    const homeReqSection = $('home-requests-section');
+    const homeReqList = $('home-requests-list');
+    if (homeReqSection && homeReqList) {
+      const activeReqs = state.loveRequests
+        .filter((r) => r.status === 'pending' || r.status === 'approved')
+        .slice(0, 3);
+      homeReqList.innerHTML = '';
+      if (activeReqs.length) {
+        homeReqSection.classList.remove('hidden');
+        activeReqs.forEach((r) => homeReqList.appendChild(createRequestCardElement(r)));
+      } else {
+        homeReqSection.classList.add('hidden');
+      }
+    }
 
     const recentMemWrap = $('home-recent-memories');
     recentMemWrap.innerHTML = '';
@@ -767,48 +921,7 @@
     if (!state.loveRequests.length) {
       reqList.innerHTML = '<div class="empty-state">还没有线上申请，点上方标签发一个给对方试试吧。</div>';
     } else {
-      const statusMap = {
-        pending: { label: '等待回应', cls: 'status-pending' },
-        approved: { label: '已同意', cls: 'status-approved' },
-        declined: { label: '先婉拒了', cls: 'status-declined' },
-        completed: { label: '已兑现', cls: 'status-completed' }
-      };
-
-      state.loveRequests.forEach((req) => {
-        const isSender = req.sender_id === state.user.id;
-        const st = statusMap[req.status] || statusMap.pending;
-        const card = document.createElement('article');
-        card.className = 'request-card';
-
-        let actionsHtml = '';
-        if (!isSender && req.status === 'pending') {
-          actionsHtml = `
-            <button type="button" class="btn-link" data-req-action="approved">同意</button>
-            <button type="button" class="btn-link btn-link-danger" data-req-action="declined">婉拒</button>
-          `;
-        } else if (req.status === 'approved') {
-          actionsHtml = `<button type="button" class="btn-link" data-req-action="completed">标记已兑现</button>`;
-        }
-        if (isSender) {
-          actionsHtml += `<button type="button" class="btn-link btn-link-danger" data-req-action="delete">撤回</button>`;
-        }
-
-        card.innerHTML = `
-          <div class="request-head">
-            <span class="hint-text">${escapeHtml(getNickname(req.sender_id))} 发起 · ${escapeHtml(formatTimestamp(req.created_at))}</span>
-            <span class="status-badge ${st.cls}">${st.label}</span>
-          </div>
-          <h4 class="request-title">${escapeHtml(req.title)}</h4>
-          ${req.note ? `<p class="request-note">备注：${escapeHtml(req.note)}</p>` : ''}
-          ${req.reply_note ? `<p class="request-note">回应：${escapeHtml(req.reply_note)}</p>` : ''}
-          ${actionsHtml ? `<div class="card-actions">${actionsHtml}</div>` : ''}
-        `;
-
-        card.querySelectorAll('[data-req-action]').forEach((btn) => {
-          btn.addEventListener('click', () => handleRequestAction(req, btn.dataset.reqAction));
-        });
-        reqList.appendChild(card);
-      });
+      state.loveRequests.forEach((req) => reqList.appendChild(createRequestCardElement(req)));
     }
 
     drawList.innerHTML = '';
@@ -1334,6 +1447,8 @@
     // 游戏板块事件绑定
     document.querySelectorAll('[data-quick-req]').forEach((btn) => {
       btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-quick-req]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
         $('request-title').value = btn.dataset.quickReq;
         $('request-note').focus();
       });
@@ -1361,7 +1476,8 @@
       }
       $('request-title').value = '';
       $('request-note').value = '';
-      showToast('申请已发出，等对方回应啦', 'success');
+      document.querySelectorAll('[data-quick-req]').forEach((b) => b.classList.remove('active'));
+      showToast('申请已发出，已同步到首页和对方屏幕', 'success');
       await refreshSection('love_requests');
     });
 
