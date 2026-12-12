@@ -18,6 +18,46 @@
 
   const BUCKET = cfg.STORAGE_BUCKET || 'couple-media';
 
+  // 心动盲盒题库（异地线上专版：温柔甜系 & 微醺撩人，无需身体接触）
+  const GAME_DECKS = {
+    sweet: {
+      '真心话': [
+        '说出第一次觉得“就是他了”的那一瞬间。',
+        '异地最想念对方身上的哪一个细节或声音？',
+        '最近一次翻聊天记录或照片偷笑，是因为什么？',
+        '下次见面第一天，你最想和对方一起做的第一件事是什么？',
+        '对方在视频或语音里做什么动作或语气时，你会觉得他特别可爱？',
+        '在你心里，两个人最默契的瞬间是哪一次？'
+      ],
+      '大冒险': [
+        '立刻拍一张你现在所处环境或自拍的照片发给对方。',
+        '发一条至少 15 秒的语音，认真夸对方 3 个具体的优点。',
+        '挂着语音安静待 3 分钟，什么都不干只听彼此的呼吸和环境音。',
+        '用最温柔的声音，发一条平时不好意思打字说的语音情话。',
+        '给对方点一杯喜欢喝的奶茶或小零食，或者发一个专属小红包。',
+        '打开「我们的回忆」，挑一张最喜欢的合照在留言板写出当时的心情。'
+      ]
+    },
+    spicy: {
+      '真心话': [
+        '实话实说，你最喜欢对方身材或声音的哪一个特点？',
+        '最近一次突然特别想听对方声音、或者想他想得睡不着是什么时候？',
+        '见面后的第一个晚上，如果只有你们两个人，你最想做什么？',
+        '你觉得对方穿什么衣服（或视频里什么状态）最让你心动？',
+        '说一个你一直想在语音或视频里和对方尝试的小互动。',
+        '如果现在给你一张“今晚线上完全听我的”特权券，你会怎么用？'
+      ],
+      '大冒险': [
+        '立刻开语音或视频，贴近麦克风用低沉一点的声音叫对方一声“宝贝”。',
+        '拍一张锁骨、手腕或者刚洗完澡穿睡衣的局部照发给对方。',
+        '语音或视频连麦对视/听声音 20 秒不许笑场，谁先笑谁输。',
+        '今晚视频连麦一起泡脚或敷面膜，聊到想睡为止。',
+        '在留言板写一句只有你们两个人才能看懂的“暗号情话”。',
+        '现在立刻兑现对方最近一次发在「线上申请单」里的要求。'
+      ]
+    }
+  };
+
   // 全局内存状态（退出登录时必须彻底清空）
   const state = {
     session: null,
@@ -29,13 +69,15 @@
     diaries: [],
     anniversaries: [],
     messages: [],
+    loveRequests: [],
+    gameDraws: [],
     diaryFilter: 'all',
+    drawMode: 'sweet',
     realtimeChannel: null,
-    signedUrlCache: new Map(), // path -> { url, expiresAt }
+    signedUrlCache: new Map(),
     diaryAutosaveTimer: null
   };
 
-  // DOM 快捷引用
   const $ = (id) => document.getElementById(id);
 
   const els = {
@@ -125,7 +167,7 @@
   function applyTheme(theme) {
     const valid = ['cream', 'blush', 'latte'].includes(theme) ? theme : 'cream';
     document.documentElement.setAttribute('data-theme', valid);
-    const themeColorMap = { cream: '#FAF6F0', blush: '#FCF6F5', latte: '#F5EFE8' };
+    const themeColorMap = { cream: '#F8F3EB', blush: '#FAF2F2', latte: '#F3ECE3' };
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', themeColorMap[valid]);
   }
@@ -140,7 +182,6 @@
     return userId === state.user?.id ? '我' : '伴侣';
   }
 
-  // 客户端压缩图片，加快手机上传速度并节省空间
   function compressImage(file, maxWidth = 1600, quality = 0.85) {
     return new Promise((resolve, reject) => {
       if (file.type === 'image/gif') {
@@ -178,7 +219,6 @@
     });
   }
 
-  // 获取私有 Storage 文件的签名 URL（带 45 分钟内存缓存）
   async function getSignedUrl(path) {
     if (!path || !supabaseClient) return '';
     const cached = state.signedUrlCache.get(path);
@@ -234,10 +274,21 @@
     state.diaries = [];
     state.anniversaries = [];
     state.messages = [];
+    state.loveRequests = [];
+    state.gameDraws = [];
     state.signedUrlCache.clear();
 
-    // 清空 DOM 中的私人内容
-    ['home-recent-memories', 'home-recent-diaries', 'memories-list', 'diaries-list', 'anniversaries-list', 'messages-list', 'next-anniversary-banner'].forEach((id) => {
+    [
+      'home-recent-memories',
+      'home-recent-diaries',
+      'memories-list',
+      'diaries-list',
+      'anniversaries-list',
+      'messages-list',
+      'love-requests-list',
+      'game-draws-list',
+      'next-anniversary-banner'
+    ].forEach((id) => {
       const el = $(id);
       if (el) el.innerHTML = '';
     });
@@ -265,7 +316,6 @@
   async function loadCoupleContextAndData() {
     if (!supabaseClient || !state.user) return;
 
-    // 1. 查询当前用户所属的 couple_members（严格双人空间校验）
     const { data: memberRow, error: memberErr } = await supabaseClient
       .from('couple_members')
       .select('couple_id')
@@ -282,8 +332,7 @@
 
     state.coupleId = memberRow.couple_id;
 
-    // 2. 并行拉取空间、双方资料、回忆、日记、纪念日、留言
-    const [coupleRes, profilesRes, memoriesRes, diariesRes, annivRes, msgRes] = await Promise.all([
+    const [coupleRes, profilesRes, memoriesRes, diariesRes, annivRes, msgRes, reqRes, drawRes] = await Promise.all([
       supabaseClient.from('couples').select('*').eq('id', state.coupleId).single(),
       supabaseClient.from('profiles').select('*').eq('couple_id', state.coupleId),
       supabaseClient
@@ -308,7 +357,19 @@
         .select('*')
         .eq('couple_id', state.coupleId)
         .order('created_at', { ascending: false })
-        .limit(100)
+        .limit(100),
+      supabaseClient
+        .from('love_requests')
+        .select('*')
+        .eq('couple_id', state.coupleId)
+        .order('created_at', { ascending: false })
+        .limit(50),
+      supabaseClient
+        .from('game_draws')
+        .select('*')
+        .eq('couple_id', state.coupleId)
+        .order('created_at', { ascending: false })
+        .limit(30)
     ]);
 
     if (coupleRes.error) {
@@ -322,8 +383,9 @@
     state.diaries = diariesRes.data || [];
     state.anniversaries = annivRes.data || [];
     state.messages = msgRes.data || [];
+    state.loveRequests = reqRes.data || [];
+    state.gameDraws = drawRes.data || [];
 
-    // 若当前用户还没有 profile 记录，自动初始化一条
     if (!getProfileById(state.user.id)) {
       const defaultName = (state.user.email || '我').split('@')[0];
       const { data: newProfile } = await supabaseClient
@@ -353,6 +415,8 @@
       .on('postgres_changes', { event: '*', schema: 'public', table: 'diaries', filter }, () => refreshSection('diaries'))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'anniversaries', filter }, () => refreshSection('anniversaries'))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'messages', filter }, () => refreshSection('messages'))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'love_requests', filter }, () => refreshSection('love_requests'))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'game_draws', filter }, () => refreshSection('game_draws'))
       .subscribe((status) => {
         if (status === 'SUBSCRIBED') {
           els.syncStatus.textContent = '实时同步中';
@@ -378,6 +442,7 @@
       if (data) state.profiles = data;
       renderHome();
       renderMessages();
+      renderGames();
       renderSettings();
     } else if (section === 'memories') {
       const { data } = await supabaseClient
@@ -416,6 +481,24 @@
         .limit(100);
       if (data) state.messages = data;
       renderMessages();
+    } else if (section === 'love_requests') {
+      const { data } = await supabaseClient
+        .from('love_requests')
+        .select('*')
+        .eq('couple_id', state.coupleId)
+        .order('created_at', { ascending: false })
+        .limit(50);
+      if (data) state.loveRequests = data;
+      renderGames();
+    } else if (section === 'game_draws') {
+      const { data } = await supabaseClient
+        .from('game_draws')
+        .select('*')
+        .eq('couple_id', state.coupleId)
+        .order('created_at', { ascending: false })
+        .limit(30);
+      if (data) state.gameDraws = data;
+      renderGames();
     }
   }
 
@@ -428,6 +511,7 @@
     renderDiaries();
     renderAnniversaries();
     renderMessages();
+    renderGames();
     renderSettings();
   }
 
@@ -452,7 +536,6 @@
     $('home-today-date').textContent = formatChineseDate(todayStr);
     $('home-greeting-text').textContent = state.couple.daily_greeting || '今天也要一起好好生活呀';
 
-    // 最近照片（最多 4 张）
     const recentMemWrap = $('home-recent-memories');
     recentMemWrap.innerHTML = '';
     const recentMems = state.memories.slice(0, 4);
@@ -478,7 +561,6 @@
       });
     }
 
-    // 最近日记（最多 3 篇）
     const recentDiaryWrap = $('home-recent-diaries');
     recentDiaryWrap.innerHTML = '';
     const recentDiaries = state.diaries.slice(0, 3);
@@ -676,6 +758,89 @@
     });
   }
 
+  function renderGames() {
+    const reqList = $('love-requests-list');
+    const drawList = $('game-draws-list');
+    if (!reqList || !drawList) return;
+
+    reqList.innerHTML = '';
+    if (!state.loveRequests.length) {
+      reqList.innerHTML = '<div class="empty-state">还没有线上申请，点上方标签发一个给对方试试吧。</div>';
+    } else {
+      const statusMap = {
+        pending: { label: '等待回应', cls: 'status-pending' },
+        approved: { label: '已同意', cls: 'status-approved' },
+        declined: { label: '先婉拒了', cls: 'status-declined' },
+        completed: { label: '已兑现', cls: 'status-completed' }
+      };
+
+      state.loveRequests.forEach((req) => {
+        const isSender = req.sender_id === state.user.id;
+        const st = statusMap[req.status] || statusMap.pending;
+        const card = document.createElement('article');
+        card.className = 'request-card';
+
+        let actionsHtml = '';
+        if (!isSender && req.status === 'pending') {
+          actionsHtml = `
+            <button type="button" class="btn-link" data-req-action="approved">同意</button>
+            <button type="button" class="btn-link btn-link-danger" data-req-action="declined">婉拒</button>
+          `;
+        } else if (req.status === 'approved') {
+          actionsHtml = `<button type="button" class="btn-link" data-req-action="completed">标记已兑现</button>`;
+        }
+        if (isSender) {
+          actionsHtml += `<button type="button" class="btn-link btn-link-danger" data-req-action="delete">撤回</button>`;
+        }
+
+        card.innerHTML = `
+          <div class="request-head">
+            <span class="hint-text">${escapeHtml(getNickname(req.sender_id))} 发起 · ${escapeHtml(formatTimestamp(req.created_at))}</span>
+            <span class="status-badge ${st.cls}">${st.label}</span>
+          </div>
+          <h4 class="request-title">${escapeHtml(req.title)}</h4>
+          ${req.note ? `<p class="request-note">备注：${escapeHtml(req.note)}</p>` : ''}
+          ${req.reply_note ? `<p class="request-note">回应：${escapeHtml(req.reply_note)}</p>` : ''}
+          ${actionsHtml ? `<div class="card-actions">${actionsHtml}</div>` : ''}
+        `;
+
+        card.querySelectorAll('[data-req-action]').forEach((btn) => {
+          btn.addEventListener('click', () => handleRequestAction(req, btn.dataset.reqAction));
+        });
+        reqList.appendChild(card);
+      });
+    }
+
+    drawList.innerHTML = '';
+    if (!state.gameDraws.length) {
+      drawList.innerHTML = '<div class="empty-state">还没有抽卡记录，选好模式抽第一张卡片吧。</div>';
+    } else {
+      state.gameDraws.forEach((item) => {
+        const isDrawer = item.drawer_id === state.user.id;
+        const card = document.createElement('article');
+        card.className = 'draw-card';
+        card.innerHTML = `
+          <div class="draw-head">
+            <div>
+              <span class="badge ${item.mode === 'spicy' ? 'badge-shared' : ''}">${item.mode === 'spicy' ? '微醺' : '甜系'} · ${escapeHtml(item.card_type)}</span>
+              <span class="hint-text"> · ${escapeHtml(getNickname(item.drawer_id))}</span>
+            </div>
+            <span class="status-badge ${item.is_done ? 'status-approved' : 'status-pending'}">${item.is_done ? '已完成' : '进行中'}</span>
+          </div>
+          <p class="draw-prompt">${escapeHtml(item.prompt)}</p>
+          <div class="card-actions">
+            <button type="button" class="btn-link" data-draw-action="toggle">${item.is_done ? '取消完成' : '标记已完成'}</button>
+            ${isDrawer ? '<button type="button" class="btn-link btn-link-danger" data-draw-action="delete">删除</button>' : ''}
+          </div>
+        `;
+        card.querySelector('[data-draw-action="toggle"]').addEventListener('click', () => toggleDrawDone(item));
+        const delBtn = card.querySelector('[data-draw-action="delete"]');
+        if (delBtn) delBtn.addEventListener('click', () => deleteDraw(item));
+        drawList.appendChild(card);
+      });
+    }
+  }
+
   function renderSettings() {
     if (!state.user || !state.couple) return;
     const myProfile = getProfileById(state.user.id);
@@ -813,6 +978,86 @@
     await refreshSection('messages');
   }
 
+  async function handleRequestAction(req, action) {
+    if (action === 'delete') {
+      if (!confirm('确定撤回这条申请吗？')) return;
+      const { error } = await supabaseClient.from('love_requests').delete().eq('id', req.id);
+      if (error) {
+        showToast('撤回失败：' + error.message, 'error');
+        return;
+      }
+      showToast('已撤回申请', 'success');
+      await refreshSection('love_requests');
+      return;
+    }
+
+    let replyNote = req.reply_note || '';
+    if (action === 'approved' || action === 'declined') {
+      const input = prompt(action === 'approved' ? '可以留一句回应给对方（可留空直接确定）：' : '写一句婉拒原因或约定下次（可留空）：', '');
+      if (input === null) return;
+      replyNote = input.trim();
+    }
+
+    const { error } = await supabaseClient
+      .from('love_requests')
+      .update({
+        status: action,
+        reply_note: replyNote,
+        responder_id: state.user.id
+      })
+      .eq('id', req.id);
+
+    if (error) {
+      showToast('操作失败：' + error.message, 'error');
+      return;
+    }
+    showToast('状态已同步给对方', 'success');
+    await refreshSection('love_requests');
+  }
+
+  async function drawGameCard(cardType) {
+    const mode = state.drawMode;
+    const pool = GAME_DECKS[mode]?.[cardType] || [];
+    if (!pool.length) return;
+    const promptText = pool[Math.floor(Math.random() * pool.length)];
+
+    const { error } = await supabaseClient.from('game_draws').insert({
+      couple_id: state.coupleId,
+      drawer_id: state.user.id,
+      mode,
+      card_type: cardType,
+      prompt: promptText
+    });
+
+    if (error) {
+      showToast('抽卡失败：' + error.message, 'error');
+      return;
+    }
+    showToast(`抽到了一张${cardType}！`, 'success');
+    await refreshSection('game_draws');
+  }
+
+  async function toggleDrawDone(item) {
+    const { error } = await supabaseClient
+      .from('game_draws')
+      .update({ is_done: !item.is_done })
+      .eq('id', item.id);
+    if (error) {
+      showToast('更新失败：' + error.message, 'error');
+      return;
+    }
+    await refreshSection('game_draws');
+  }
+
+  async function deleteDraw(item) {
+    const { error } = await supabaseClient.from('game_draws').delete().eq('id', item.id);
+    if (error) {
+      showToast('删除失败：' + error.message, 'error');
+      return;
+    }
+    await refreshSection('game_draws');
+  }
+
   async function saveDiaryRecord(isAutoSave = false) {
     const id = $('diary-id').value;
     const title = $('diary-title').value.trim();
@@ -872,7 +1117,6 @@
   // 事件绑定
   // =========================================================================
   function bindEvents() {
-    // 导航切换
     document.querySelectorAll('.nav-btn').forEach((btn) => {
       btn.addEventListener('click', () => switchTab(btn.dataset.tab));
     });
@@ -880,12 +1124,10 @@
       btn.addEventListener('click', () => switchTab(btn.dataset.goto));
     });
 
-    // 关闭弹窗
     document.querySelectorAll('[data-close-modal]').forEach((el) => {
       el.addEventListener('click', () => closeModal(el.dataset.closeModal));
     });
 
-    // 登录表单
     els.loginForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (!supabaseClient) return;
@@ -913,7 +1155,6 @@
       await loadCoupleContextAndData();
     });
 
-    // 今日问候修改
     $('edit-greeting-btn').addEventListener('click', () => {
       $('greeting-input').value = state.couple?.daily_greeting || '';
       $('greeting-form').classList.remove('hidden');
@@ -939,7 +1180,6 @@
       await refreshSection('couples');
     });
 
-    // 回忆弹窗与表单
     $('open-memory-modal-btn').addEventListener('click', () => openMemoryModal(null));
     $('memory-photo').addEventListener('change', (e) => {
       const file = e.target.files?.[0];
@@ -1009,7 +1249,6 @@
       }
     });
 
-    // 日记筛选、弹窗与自动保存
     document.querySelectorAll('[data-diary-filter]').forEach((btn) => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('[data-diary-filter]').forEach((b) => b.classList.remove('active'));
@@ -1026,14 +1265,13 @@
     });
     ['diary-title', 'diary-content'].forEach((id) => {
       $(id).addEventListener('input', () => {
-        if (!$('diary-id').value) return; // 仅对已创建日记开启防抖自动保存
+        if (!$('diary-id').value) return;
         $('diary-autosave-status').textContent = '正在输入...';
         clearTimeout(state.diaryAutosaveTimer);
         state.diaryAutosaveTimer = setTimeout(() => saveDiaryRecord(true), 1800);
       });
     });
 
-    // 纪念日弹窗与表单
     $('open-anniversary-modal-btn').addEventListener('click', () => openAnniversaryModal(null));
     $('anniversary-form').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -1069,7 +1307,6 @@
       await refreshSection('anniversaries');
     });
 
-    // 留言板发送
     $('message-input').addEventListener('keydown', (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
         e.preventDefault();
@@ -1094,7 +1331,51 @@
       await refreshSection('messages');
     });
 
-    // 设置：头像上传
+    // 游戏板块事件绑定
+    document.querySelectorAll('[data-quick-req]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        $('request-title').value = btn.dataset.quickReq;
+        $('request-note').focus();
+      });
+    });
+
+    $('love-request-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const title = $('request-title').value.trim();
+      const note = $('request-note').value.trim();
+      if (!title) return;
+
+      const btn = $('request-submit-btn');
+      btn.disabled = true;
+      const { error } = await supabaseClient.from('love_requests').insert({
+        couple_id: state.coupleId,
+        sender_id: state.user.id,
+        title,
+        note
+      });
+      btn.disabled = false;
+
+      if (error) {
+        showToast('发送申请失败：' + error.message, 'error');
+        return;
+      }
+      $('request-title').value = '';
+      $('request-note').value = '';
+      showToast('申请已发出，等对方回应啦', 'success');
+      await refreshSection('love_requests');
+    });
+
+    document.querySelectorAll('[data-draw-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-draw-mode]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.drawMode = btn.dataset.drawMode;
+      });
+    });
+
+    $('draw-truth-btn').addEventListener('click', () => drawGameCard('真心话'));
+    $('draw-dare-btn').addEventListener('click', () => drawGameCard('大冒险'));
+
     $('avatar-file-input').addEventListener('change', async (e) => {
       const file = e.target.files?.[0];
       if (!file || !state.coupleId) return;
@@ -1126,7 +1407,6 @@
       }
     });
 
-    // 设置：个人昵称
     $('profile-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const nickname = $('settings-nickname').value.trim();
@@ -1143,7 +1423,6 @@
       await refreshSection('profiles');
     });
 
-    // 设置：共同空间（名称、恋爱日期、主题）
     $('couple-settings-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const name = $('settings-space-name').value.trim();
@@ -1161,7 +1440,6 @@
       await refreshSection('couples');
     });
 
-    // 退出登录
     $('logout-btn').addEventListener('click', async () => {
       if (supabaseClient) await supabaseClient.auth.signOut();
       clearPrivateState();
@@ -1169,7 +1447,6 @@
       showToast('已安全退出登录', 'success');
     });
 
-    // 网络离线与恢复监听
     window.addEventListener('offline', () => {
       els.networkBanner.classList.remove('hidden');
       els.syncStatus.textContent = '网络已断开';
@@ -1184,9 +1461,6 @@
     });
   }
 
-  // =========================================================================
-  // 启动入口
-  // =========================================================================
   async function init() {
     bindEvents();
 

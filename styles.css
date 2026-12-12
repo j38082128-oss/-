@@ -1383,3 +1383,124 @@ body {
   from { opacity: 0; transform: translateY(-6px); }
   to { opacity: 1; transform: translateY(0); }
 }
+
+/* 游戏与亲密申请板块 */
+.mobile-nav {
+  grid-template-columns: repeat(7, 1fr);
+}
+
+.mobile-nav .nav-btn {
+  padding: 9px 1px;
+  font-size: 0.72rem;
+}
+
+.games-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 18px;
+}
+
+.quick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.quick-chips .pill {
+  font-size: 0.82rem;
+  padding: 6px 13px;
+}
+
+.requests-list,
+.draws-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.request-card,
+.draw-card {
+  background: rgba(255, 255, 255, 0.56);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--glass-border);
+  border-radius: 18px;
+  padding: 14px 16px;
+}
+
+.request-head,
+.draw-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.request-title {
+  margin: 0 0 4px;
+  font-size: 1.02rem;
+  font-weight: 600;
+}
+
+.request-note {
+  margin: 0 0 8px;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+.status-badge {
+  display: inline-block;
+  padding: 3px 11px;
+  border-radius: var(--radius-pill);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.status-pending {
+  background: rgba(214, 148, 153, 0.22);
+  color: var(--primary);
+}
+
+.status-approved {
+  background: rgba(79, 132, 90, 0.16);
+  color: var(--success);
+}
+
+.status-declined {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.status-completed {
+  background: rgba(140, 109, 91, 0.14);
+  color: var(--text-muted);
+}
+
+.draw-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.draw-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.draw-prompt {
+  margin: 4px 0 10px;
+  font-size: 0.96rem;
+  line-height: 1.55;
+}
+
+@media (min-width: 768px) {
+  .games-layout {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}
