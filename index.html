@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#F8F3EB" />
   <title>我们的两个人</title>
-  <link rel="stylesheet" href="styles.css?v=4" />
+  <link rel="stylesheet" href="styles.css?v=5" />
 </head>
 <body>
   <!-- 断网提示条 -->
@@ -105,12 +105,12 @@
             </div>
           </div>
 
-          <div id="home-milestone-pill" class="milestone-pill">每一个今天都算数</div>
-
           <div class="hero-dates">
             <span>相恋开始：<strong id="home-start-date">-</strong></span>
             <span>今天：<strong id="home-today-date">-</strong></span>
           </div>
+
+          <div id="home-pinned-countdowns" class="home-pinned-countdowns"></div>
 
           <div class="greeting-box">
             <div class="greeting-head">
@@ -119,7 +119,8 @@
             </div>
             <p id="home-greeting-text" class="greeting-text">今天也要一起好好生活呀</p>
             <form id="greeting-form" class="greeting-form hidden">
-              <input id="greeting-input" type="text" maxlength="120" required placeholder="写一句给彼此的话..." />
+              <div id="greeting-presets" class="greeting-presets" aria-label="快捷问候选项"></div>
+              <input id="greeting-input" type="text" maxlength="120" required placeholder="点上方预设，或自己写一句给彼此的话..." />
               <div class="greeting-actions">
                 <button type="submit" class="btn btn-primary btn-sm">保存</button>
                 <button id="cancel-greeting-btn" type="button" class="btn btn-ghost btn-sm">取消</button>
@@ -260,7 +261,7 @@
         <div class="panel-toolbar">
           <div>
             <h2>恋爱日历</h2>
-            <p class="panel-desc">记录纪念日、生日、约会与每一个重要日子。</p>
+            <p class="panel-desc">记录纪念日、生日、约会与每一个重要日子。<span id="calendar-pin-status" class="calendar-pin-status"></span></p>
           </div>
           <button id="open-anniversary-modal-btn" type="button" class="btn btn-primary">+ 添加日期</button>
         </div>
@@ -573,7 +574,7 @@
   </div>
 
   <script src="supabase.min.js"></script>
-  <script src="config.js?v=4"></script>
-  <script src="app.js?v=4"></script>
+  <script src="config.js?v=5"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>

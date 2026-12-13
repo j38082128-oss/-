@@ -68,6 +68,16 @@
     { key: 'spicy', emoji: '🔥', label: '上头' }
   ];
 
+  const GREETING_PRESETS = [
+    '今天也要一起好好生活呀',
+    '隔着屏幕也在想你',
+    '早点睡，记得照顾好自己',
+    '今天也超喜欢你',
+    '忙碌的时候也要记得喝水',
+    '等下次见面一定要抱很久',
+    '今晚记得连麦呀'
+  ];
+
   // 全局内存状态（退出登录时必须彻底清空）
   const state = {
     session: null,
@@ -606,6 +616,7 @@
         .eq('couple_id', state.coupleId)
         .order('event_date', { ascending: true });
       if (data) state.anniversaries = data;
+      renderHome();
       renderAnniversaries();
     } else if (section === 'messages') {
       const { data } = await supabaseClient
@@ -734,23 +745,42 @@
     $('home-today-date').textContent = formatChineseDate(todayStr);
     $('home-greeting-text').textContent = state.couple.daily_greeting || '今天也要一起好好生活呀';
 
-    const milestoneEl = $('home-milestone-pill');
-    if (milestoneEl) {
-      const nextHundred = Math.ceil((totalDays + 1) / 100) * 100;
-      const remainHundred = nextHundred - totalDays;
-      let milestoneText = `距离第 ${nextHundred} 天还有 ${remainHundred} 天`;
-      if (state.anniversaries.length) {
-        const upcoming = state.anniversaries
-          .map((a) => ({ title: a.title, left: calcNextAnniversaryDays(a.event_date, a.is_annual) }))
-          .filter((a) => a.left >= 0)
-          .sort((a, b) => a.left - b.left)[0];
-        if (upcoming) {
-          milestoneText = upcoming.left === 0
-            ? `🎉 今天是「${upcoming.title}」`
-            : `${milestoneText} · 距「${upcoming.title}」${upcoming.left} 天`;
-        }
+    const pinnedWrap = $('home-pinned-countdowns');
+    if (pinnedWrap) {
+      pinnedWrap.innerHTML = '';
+      const pinnedItems = state.anniversaries.filter((a) => a.is_pinned).slice(0, 2);
+      const displayItems = pinnedItems.length
+        ? pinnedItems
+        : state.anniversaries
+            .map((a) => ({ ...a, _left: calcNextAnniversaryDays(a.event_date, a.is_annual) }))
+            .filter((a) => a._left >= 0)
+            .sort((a, b) => a._left - b._left)
+            .slice(0, 1);
+
+      if (!displayItems.length) {
+        const emptyPill = document.createElement('button');
+        emptyPill.type = 'button';
+        emptyPill.className = 'pinned-countdown-pill';
+        emptyPill.textContent = '📌 去恋爱日历添加并置顶倒计时';
+        emptyPill.addEventListener('click', () => switchTab('calendar'));
+        pinnedWrap.appendChild(emptyPill);
+      } else {
+        displayItems.forEach((item) => {
+          const left = calcNextAnniversaryDays(item.event_date, item.is_annual);
+          let dayText = '';
+          if (left === 0) dayText = '就是今天 🎉';
+          else if (left > 0) dayText = `还有 ${left} 天`;
+          else dayText = `已过去 ${Math.abs(left)} 天`;
+
+          const pill = document.createElement('button');
+          pill.type = 'button';
+          pill.className = 'pinned-countdown-pill';
+          const prefix = item.is_pinned ? '📌 ' : '📅 ';
+          pill.innerHTML = `<span>${prefix}${escapeHtml(item.title)}</span><strong>${dayText}</strong>`;
+          pill.addEventListener('click', () => switchTab('calendar'));
+          pinnedWrap.appendChild(pill);
+        });
       }
-      milestoneEl.textContent = milestoneText;
     }
 
     const currentMonthPrefix = todayStr.slice(0, 7);
@@ -1089,9 +1119,46 @@
     });
   }
 
+  async function toggleAnniversaryPin(anniv) {
+    if (!supabaseClient) return;
+    const pinnedCount = state.anniversaries.filter((a) => a.is_pinned).length;
+    const nextPinned = !anniv.is_pinned;
+
+    if (nextPinned && pinnedCount >= 2) {
+      showToast('首页最多只能置顶 2 个倒计时，请先取消其中一个', 'error');
+      return;
+    }
+    if (!nextPinned && pinnedCount <= 1) {
+      showToast('首页至少需要保留 1 个置顶倒计时', 'error');
+      return;
+    }
+
+    const { error } = await supabaseClient
+      .from('anniversaries')
+      .update({ is_pinned: nextPinned })
+      .eq('id', anniv.id);
+
+    if (error) {
+      const msg = error.message?.includes('is_pinned')
+        ? '请先在 Supabase 运行 supabase_add_pin.sql 开启置顶功能'
+        : error.message;
+      showToast('设置置顶失败：' + msg, 'error');
+      return;
+    }
+    showToast(nextPinned ? `已将「${anniv.title}」置顶到首页` : `已取消置顶「${anniv.title}」`, 'success');
+    await refreshSection('anniversaries');
+  }
+
   function renderAnniversaries() {
     const banner = $('next-anniversary-banner');
     const list = $('anniversaries-list');
+    const pinStatusEl = $('calendar-pin-status');
+    const pinnedCount = state.anniversaries.filter((a) => a.is_pinned).length;
+    if (pinStatusEl) {
+      pinStatusEl.textContent = state.anniversaries.length
+        ? `首页已置顶 ${pinnedCount}/2 个（支持 1～2 个）`
+        : '';
+    }
     list.innerHTML = '';
 
     if (!state.anniversaries.length) {
@@ -1145,11 +1212,13 @@
         <div class="anniversary-right">
           <span class="countdown-chip">${countdownText}</span>
           <div class="card-actions" style="border-top:none;padding-top:0;margin-top:0;">
+            <button type="button" class="pin-toggle-btn ${a.is_pinned ? 'pinned' : ''}" data-action="pin">${a.is_pinned ? '📌 已置顶' : '📌 首页置顶'}</button>
             <button type="button" class="btn-link" data-action="edit">编辑</button>
             <button type="button" class="btn-link btn-link-danger" data-action="delete">删除</button>
           </div>
         </div>
       `;
+      card.querySelector('[data-action="pin"]').addEventListener('click', () => toggleAnniversaryPin(a));
       card.querySelector('[data-action="edit"]').addEventListener('click', () => openAnniversaryModal(a));
       card.querySelector('[data-action="delete"]').addEventListener('click', () => deleteAnniversary(a));
       list.appendChild(card);
@@ -1633,9 +1702,27 @@
     });
 
     $('edit-greeting-btn').addEventListener('click', () => {
-      $('greeting-input').value = state.couple?.daily_greeting || '';
+      const currentGreeting = state.couple?.daily_greeting || '';
+      const inputEl = $('greeting-input');
+      inputEl.value = currentGreeting;
+      const presetsEl = $('greeting-presets');
+      if (presetsEl) {
+        presetsEl.innerHTML = '';
+        GREETING_PRESETS.forEach((text) => {
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = `greeting-preset-chip ${currentGreeting === text ? 'active' : ''}`;
+          chip.textContent = text;
+          chip.addEventListener('click', () => {
+            inputEl.value = text;
+            presetsEl.querySelectorAll('.greeting-preset-chip').forEach((c) => c.classList.remove('active'));
+            chip.classList.add('active');
+          });
+          presetsEl.appendChild(chip);
+        });
+      }
       $('greeting-form').classList.remove('hidden');
-      $('greeting-input').focus();
+      inputEl.focus();
     });
     $('cancel-greeting-btn').addEventListener('click', () => {
       $('greeting-form').classList.add('hidden');
