@@ -58,6 +58,16 @@
     }
   };
 
+  const MOOD_OPTIONS = [
+    { key: 'happy', emoji: '😊', label: '开心' },
+    { key: 'love', emoji: '🥰', label: '心动' },
+    { key: 'calm', emoji: '😌', label: '平静' },
+    { key: 'tired', emoji: '🥱', label: '累了' },
+    { key: 'missing', emoji: '🥺', label: '想你' },
+    { key: 'sad', emoji: '😔', label: '低落' },
+    { key: 'spicy', emoji: '🔥', label: '上头' }
+  ];
+
   // 全局内存状态（退出登录时必须彻底清空）
   const state = {
     session: null,
@@ -71,8 +81,14 @@
     messages: [],
     loveRequests: [],
     gameDraws: [],
+    moods: [],
     diaryFilter: 'all',
     drawMode: 'sweet',
+    moodMonth: '',
+    moodSelectedDate: '',
+    moodPickerKey: 'happy',
+    moodViewFilter: 'all',
+    colorMode: 'light',
     realtimeChannel: null,
     signedUrlCache: new Map(),
     diaryAutosaveTimer: null
@@ -244,12 +260,35 @@
     return daysBetween(todayStr, nextIso);
   }
 
+  function updateMetaThemeColor() {
+    const theme = document.documentElement.getAttribute('data-theme') || 'cream';
+    const isDark = document.documentElement.getAttribute('data-color-mode') === 'dark';
+    const themeColorMap = { cream: '#F8F3EB', blush: '#FAF2F2', latte: '#F3ECE3' };
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', isDark ? '#111014' : (themeColorMap[theme] || '#F8F3EB'));
+  }
+
   function applyTheme(theme) {
     const valid = ['cream', 'blush', 'latte'].includes(theme) ? theme : 'cream';
     document.documentElement.setAttribute('data-theme', valid);
-    const themeColorMap = { cream: '#F8F3EB', blush: '#FAF2F2', latte: '#F3ECE3' };
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', themeColorMap[valid]);
+    updateMetaThemeColor();
+  }
+
+  function applyColorMode(mode) {
+    const valid = mode === 'dark' ? 'dark' : 'light';
+    state.colorMode = valid;
+    document.documentElement.setAttribute('data-color-mode', valid);
+    try {
+      localStorage.setItem('couple_color_mode', valid);
+    } catch (_) {}
+    const iconEl = $('color-mode-icon');
+    const textEl = $('color-mode-text');
+    if (iconEl) iconEl.textContent = valid === 'dark' ? '☀️' : '🌙';
+    if (textEl) textEl.textContent = valid === 'dark' ? '浅色' : '黑夜';
+    document.querySelectorAll('[data-set-color-mode]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.setColorMode === valid);
+    });
+    updateMetaThemeColor();
   }
 
   function getProfileById(userId) {
@@ -356,12 +395,15 @@
     state.messages = [];
     state.loveRequests = [];
     state.gameDraws = [];
+    state.moods = [];
     state.signedUrlCache.clear();
 
     [
       'home-recent-memories',
       'home-recent-diaries',
       'home-requests-list',
+      'mood-calendar-grid',
+      'mood-day-detail',
       'memories-list',
       'diaries-list',
       'anniversaries-list',
@@ -415,7 +457,7 @@
 
     state.coupleId = memberRow.couple_id;
 
-    const [coupleRes, profilesRes, memoriesRes, diariesRes, annivRes, msgRes, reqRes, drawRes] = await Promise.all([
+    const [coupleRes, profilesRes, memoriesRes, diariesRes, annivRes, msgRes, reqRes, drawRes, moodRes] = await Promise.all([
       supabaseClient.from('couples').select('*').eq('id', state.coupleId).single(),
       supabaseClient.from('profiles').select('*').eq('couple_id', state.coupleId),
       supabaseClient
@@ -452,7 +494,12 @@
         .select('*')
         .eq('couple_id', state.coupleId)
         .order('created_at', { ascending: false })
-        .limit(30)
+        .limit(30),
+      supabaseClient
+        .from('mood_entries')
+        .select('*')
+        .eq('couple_id', state.coupleId)
+        .order('mood_date', { ascending: false })
     ]);
 
     if (coupleRes.error) {
@@ -468,6 +515,10 @@
     state.messages = msgRes.data || [];
     state.loveRequests = reqRes.data || [];
     state.gameDraws = drawRes.data || [];
+    state.moods = moodRes?.error ? [] : (moodRes?.data || []);
+    const todayNow = todayIsoDate();
+    if (!state.moodSelectedDate) state.moodSelectedDate = todayNow;
+    if (!state.moodMonth) state.moodMonth = todayNow.slice(0, 7);
 
     if (!getProfileById(state.user.id)) {
       const defaultName = (state.user.email || '我').split('@')[0];
@@ -500,6 +551,7 @@
       .on('postgres_changes', { event: '*', schema: 'public', table: 'messages', filter }, () => refreshSection('messages'))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'love_requests', filter }, () => refreshSection('love_requests'))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'game_draws', filter }, () => refreshSection('game_draws'))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'mood_entries', filter }, () => refreshSection('moods'))
       .subscribe((status) => {
         if (status === 'SUBSCRIBED') {
           els.syncStatus.textContent = '实时同步中';
@@ -595,6 +647,14 @@
         .limit(30);
       if (data) state.gameDraws = data;
       renderGames();
+    } else if (section === 'moods') {
+      const { data, error } = await supabaseClient
+        .from('mood_entries')
+        .select('*')
+        .eq('couple_id', state.coupleId)
+        .order('mood_date', { ascending: false });
+      if (!error && data) state.moods = data;
+      renderHome();
     }
   }
 
@@ -674,6 +734,37 @@
     $('home-today-date').textContent = formatChineseDate(todayStr);
     $('home-greeting-text').textContent = state.couple.daily_greeting || '今天也要一起好好生活呀';
 
+    const milestoneEl = $('home-milestone-pill');
+    if (milestoneEl) {
+      const nextHundred = Math.ceil((totalDays + 1) / 100) * 100;
+      const remainHundred = nextHundred - totalDays;
+      let milestoneText = `距离第 ${nextHundred} 天还有 ${remainHundred} 天`;
+      if (state.anniversaries.length) {
+        const upcoming = state.anniversaries
+          .map((a) => ({ title: a.title, left: calcNextAnniversaryDays(a.event_date, a.is_annual) }))
+          .filter((a) => a.left >= 0)
+          .sort((a, b) => a.left - b.left)[0];
+        if (upcoming) {
+          milestoneText = upcoming.left === 0
+            ? `🎉 今天是「${upcoming.title}」`
+            : `${milestoneText} · 距「${upcoming.title}」${upcoming.left} 天`;
+        }
+      }
+      milestoneEl.textContent = milestoneText;
+    }
+
+    const currentMonthPrefix = todayStr.slice(0, 7);
+    const myMonthMoods = new Set(
+      state.moods.filter((m) => m.author_id === state.user.id && m.mood_date.startsWith(currentMonthPrefix)).map((m) => m.mood_date)
+    );
+    const pendingReqCount = state.loveRequests.filter((r) => r.status === 'pending').length;
+    if ($('stat-memories-count')) $('stat-memories-count').textContent = state.memories.length;
+    if ($('stat-diaries-count')) $('stat-diaries-count').textContent = state.diaries.length;
+    if ($('stat-moods-count')) $('stat-moods-count').textContent = myMonthMoods.size;
+    if ($('stat-requests-count')) $('stat-requests-count').textContent = pendingReqCount;
+
+    renderHomeMoods();
+
     // 首页展示待处理或已同意的最新申请（最多 3 条）
     const homeReqSection = $('home-requests-section');
     const homeReqList = $('home-requests-list');
@@ -732,6 +823,193 @@
         recentDiaryWrap.appendChild(item);
       });
     }
+  }
+
+
+  function calcMoodStreak(userId) {
+    const dates = new Set(state.moods.filter((m) => m.author_id === userId).map((m) => m.mood_date));
+    let streak = 0;
+    const today = todayIsoDate();
+    let cursor = dates.has(today) ? new Date(today + 'T00:00:00') : new Date(new Date(today + 'T00:00:00').getTime() - 86400000);
+    while (true) {
+      const y = cursor.getFullYear();
+      const m = String(cursor.getMonth() + 1).padStart(2, '0');
+      const d = String(cursor.getDate()).padStart(2, '0');
+      const iso = `${y}-${m}-${d}`;
+      if (!dates.has(iso)) break;
+      streak += 1;
+      cursor = new Date(cursor.getTime() - 86400000);
+    }
+    return streak;
+  }
+
+  function renderHomeMoods() {
+    const pickerEl = $('mood-picker');
+    const gridEl = $('mood-calendar-grid');
+    if (!pickerEl || !gridEl || !state.user) return;
+
+    const todayStr = todayIsoDate();
+    if (!state.moodSelectedDate) state.moodSelectedDate = todayStr;
+    if (!state.moodMonth) state.moodMonth = todayStr.slice(0, 7);
+
+    const selectedDate = state.moodSelectedDate;
+    const mySelectedEntry = state.moods.find(
+      (m) => m.author_id === state.user.id && m.mood_date === selectedDate
+    );
+
+    if (mySelectedEntry && MOOD_OPTIONS.some((o) => o.key === mySelectedEntry.mood_key)) {
+      state.moodPickerKey = mySelectedEntry.mood_key;
+    }
+
+    const dateLabelEl = $('mood-checkin-date-label');
+    const backTodayBtn = $('mood-back-today-btn');
+    if (dateLabelEl) {
+      dateLabelEl.textContent = selectedDate === todayStr ? `今天 (${selectedDate})` : selectedDate;
+    }
+    if (backTodayBtn) {
+      backTodayBtn.classList.toggle('hidden', selectedDate === todayStr);
+    }
+
+    const submitBtn = $('mood-submit-btn');
+    if (submitBtn) {
+      submitBtn.textContent = mySelectedEntry
+        ? (selectedDate === todayStr ? '更新今日心情' : '更新这天心情')
+        : (selectedDate === todayStr ? '今日打卡' : '补卡记录');
+    }
+
+    const noteInput = $('mood-note-input');
+    if (noteInput && document.activeElement !== noteInput) {
+      noteInput.value = mySelectedEntry?.note || '';
+    }
+
+    pickerEl.innerHTML = '';
+    MOOD_OPTIONS.forEach((opt) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `mood-chip ${state.moodPickerKey === opt.key ? 'active' : ''}`;
+      btn.innerHTML = `<span>${opt.emoji}</span><span>${opt.label}</span>`;
+      btn.addEventListener('click', () => {
+        state.moodPickerKey = opt.key;
+        pickerEl.querySelectorAll('.mood-chip').forEach((c) => c.classList.remove('active'));
+        btn.classList.add('active');
+      });
+      pickerEl.appendChild(btn);
+    });
+
+    const [year, month] = state.moodMonth.split('-').map(Number);
+    const monthTitleEl = $('mood-month-title');
+    if (monthTitleEl) monthTitleEl.textContent = `${year}年${month}月`;
+
+    const monthPrefix = `${year}-${String(month).padStart(2, '0')}`;
+    const myMonthCount = new Set(
+      state.moods.filter((m) => m.author_id === state.user.id && m.mood_date.startsWith(monthPrefix)).map((m) => m.mood_date)
+    ).size;
+    const streak = calcMoodStreak(state.user.id);
+    const statsEl = $('mood-month-stats');
+    if (statsEl) {
+      statsEl.textContent = streak > 0 ? `本月 ${myMonthCount} 天 · 连续 ${streak} 天` : `本月已打卡 ${myMonthCount} 天`;
+    }
+
+    const firstDay = new Date(year, month - 1, 1);
+    const startOffset = (firstDay.getDay() + 6) % 7; // 周一为每周第一天
+    const daysInMonth = new Date(year, month, 0).getDate();
+
+    const moodsByDate = new Map();
+    state.moods.forEach((m) => {
+      if (!m.mood_date.startsWith(monthPrefix)) return;
+      if (state.moodViewFilter === 'me' && m.author_id !== state.user.id) return;
+      if (state.moodViewFilter === 'partner' && m.author_id === state.user.id) return;
+      if (!moodsByDate.has(m.mood_date)) moodsByDate.set(m.mood_date, []);
+      moodsByDate.get(m.mood_date).push(m);
+    });
+
+    gridEl.innerHTML = '';
+    for (let i = 0; i < startOffset; i++) {
+      const emptyCell = document.createElement('div');
+      emptyCell.className = 'mood-day-cell empty';
+      gridEl.appendChild(emptyCell);
+    }
+
+    for (let day = 1; day <= daysInMonth; day++) {
+      const iso = `${monthPrefix}-${String(day).padStart(2, '0')}`;
+      const entries = (moodsByDate.get(iso) || []).slice().sort((a, b) => (a.author_id === state.user.id ? -1 : 1));
+      const cell = document.createElement('button');
+      cell.type = 'button';
+      const classes = ['mood-day-cell'];
+      if (entries.length) classes.push('has-mood');
+      if (iso === todayStr) classes.push('is-today');
+      if (iso === selectedDate) classes.push('is-selected');
+      if (iso > todayStr) classes.push('is-future');
+      cell.className = classes.join(' ');
+
+      const emojisHtml = entries.length
+        ? entries.map((e) => `<span title="${escapeHtml(getNickname(e.author_id))}: ${escapeHtml(e.mood_label)}">${escapeHtml(e.mood_emoji)}</span>`).join('')
+        : '<span class="mood-dot-empty"></span>';
+
+      cell.innerHTML = `
+        <span class="mood-day-num">${day}</span>
+        <span class="mood-day-emojis">${emojisHtml}</span>
+      `;
+      cell.addEventListener('click', () => {
+        if (iso > todayStr) {
+          showToast('未来的日子还没到哦，先记录今天吧', 'info');
+          return;
+        }
+        state.moodSelectedDate = iso;
+        renderHomeMoods();
+      });
+      gridEl.appendChild(cell);
+    }
+
+    renderMoodDayDetail(selectedDate);
+  }
+
+  function renderMoodDayDetail(selectedDate) {
+    const detailEl = $('mood-day-detail');
+    if (!detailEl) return;
+    const entries = state.moods
+      .filter((m) => m.mood_date === selectedDate)
+      .sort((a, b) => (a.author_id === state.user.id ? -1 : 1));
+
+    detailEl.innerHTML = '';
+    const head = document.createElement('div');
+    head.className = 'mood-detail-head';
+    head.innerHTML = `<span>${formatChineseDate(selectedDate)} 的心情记录</span><span>${entries.length ? `共 ${entries.length} 条` : '暂无人打卡'}</span>`;
+    detailEl.appendChild(head);
+
+    if (!entries.length) return;
+
+    const list = document.createElement('div');
+    list.className = 'mood-detail-list';
+    entries.forEach((entry) => {
+      const item = document.createElement('div');
+      item.className = 'mood-detail-item';
+      const isMine = entry.author_id === state.user.id;
+      const who = isMine ? `${getNickname(entry.author_id)}（我）` : getNickname(entry.author_id);
+      item.innerHTML = `
+        <div class="mood-detail-main">
+          <span class="mood-detail-emoji">${escapeHtml(entry.mood_emoji)}</span>
+          <div>
+            <div class="mood-detail-who">${escapeHtml(who)} · ${escapeHtml(entry.mood_label)}</div>
+            <p class="mood-detail-note">${escapeHtml(entry.note || '没有写备注，静静记录这一天')}</p>
+          </div>
+        </div>
+        ${isMine ? '<button type="button" class="btn-link btn-link-danger" data-del-mood="1">删除</button>' : ''}
+      `;
+      if (isMine) {
+        item.querySelector('[data-del-mood]').addEventListener('click', async () => {
+          const { error } = await supabaseClient.from('mood_entries').delete().eq('id', entry.id);
+          if (error) {
+            showToast('删除心情记录失败：' + error.message, 'error');
+            return;
+          }
+          showToast('已删除该条心情记录', 'success');
+          await refreshSection('moods');
+        });
+      }
+      list.appendChild(item);
+    });
+    detailEl.appendChild(list);
   }
 
   function renderMemories() {
@@ -1237,6 +1515,92 @@
       btn.addEventListener('click', () => switchTab(btn.dataset.goto));
     });
 
+    const colorToggle = $('color-mode-toggle');
+    if (colorToggle) {
+      colorToggle.addEventListener('click', () => {
+        applyColorMode(state.colorMode === 'dark' ? 'light' : 'dark');
+      });
+    }
+    document.querySelectorAll('[data-set-color-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => applyColorMode(btn.dataset.setColorMode));
+    });
+
+    const statMoodsBtn = $('stat-moods-btn');
+    if (statMoodsBtn) {
+      statMoodsBtn.addEventListener('click', () => {
+        $('home-mood-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+
+    const moodForm = $('mood-form');
+    if (moodForm) {
+      moodForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!supabaseClient || !state.coupleId) return;
+        const opt = MOOD_OPTIONS.find((o) => o.key === state.moodPickerKey) || MOOD_OPTIONS[0];
+        const note = $('mood-note-input').value.trim();
+        const moodDate = state.moodSelectedDate || todayIsoDate();
+        const btn = $('mood-submit-btn');
+        btn.disabled = true;
+        const { error } = await supabaseClient
+          .from('mood_entries')
+          .upsert(
+            {
+              couple_id: state.coupleId,
+              author_id: state.user.id,
+              mood_date: moodDate,
+              mood_key: opt.key,
+              mood_emoji: opt.emoji,
+              mood_label: opt.label,
+              note
+            },
+            { onConflict: 'couple_id,author_id,mood_date' }
+          );
+        btn.disabled = false;
+        if (error) {
+          const msg = error.message?.includes('mood_entries')
+            ? '请先在 Supabase 运行 supabase_add_moods.sql 开启心情日记表'
+            : error.message;
+          showToast('打卡失败：' + msg, 'error');
+          return;
+        }
+        showToast(`${opt.emoji} 心情已记录！`, 'success');
+        await refreshSection('moods');
+      });
+    }
+
+    $('mood-prev-month')?.addEventListener('click', () => {
+      const [y, m] = (state.moodMonth || todayIsoDate().slice(0, 7)).split('-').map(Number);
+      const prev = new Date(y, m - 2, 1);
+      state.moodMonth = `${prev.getFullYear()}-${String(prev.getMonth() + 1).padStart(2, '0')}`;
+      renderHomeMoods();
+    });
+
+    $('mood-next-month')?.addEventListener('click', () => {
+      const [y, m] = (state.moodMonth || todayIsoDate().slice(0, 7)).split('-').map(Number);
+      const next = new Date(y, m, 1);
+      state.moodMonth = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}`;
+      renderHomeMoods();
+    });
+
+    const jumpToday = () => {
+      const t = todayIsoDate();
+      state.moodSelectedDate = t;
+      state.moodMonth = t.slice(0, 7);
+      renderHomeMoods();
+    };
+    $('mood-today-btn')?.addEventListener('click', jumpToday);
+    $('mood-back-today-btn')?.addEventListener('click', jumpToday);
+
+    document.querySelectorAll('[data-mood-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-mood-filter]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.moodViewFilter = btn.dataset.moodFilter;
+        renderHomeMoods();
+      });
+    });
+
     document.querySelectorAll('[data-close-modal]').forEach((el) => {
       el.addEventListener('click', () => closeModal(el.dataset.closeModal));
     });
@@ -1578,6 +1942,11 @@
   }
 
   async function init() {
+    let savedMode = 'light';
+    try {
+      savedMode = localStorage.getItem('couple_color_mode') || 'light';
+    } catch (_) {}
+    applyColorMode(savedMode);
     bindEvents();
 
     if (!navigator.onLine) {

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#F8F3EB" />
   <title>我们的两个人</title>
-  <link rel="stylesheet" href="styles.css?v=3" />
+  <link rel="stylesheet" href="styles.css?v=4" />
 </head>
 <body>
   <!-- 断网提示条 -->
@@ -64,6 +64,13 @@
           <span id="sync-status" class="sync-pill">实时同步中</span>
         </div>
 
+        <div class="topbar-actions">
+          <button id="color-mode-toggle" type="button" class="mode-toggle-btn" aria-label="切换深浅色模式" title="切换深浅色模式">
+            <span id="color-mode-icon" aria-hidden="true">🌙</span>
+            <span id="color-mode-text" class="mode-toggle-label">黑夜</span>
+          </button>
+        </div>
+
         <!-- 桌面端导航 -->
         <nav class="desktop-nav" aria-label="主导航">
           <button class="nav-btn active" data-tab="home">首页</button>
@@ -98,6 +105,8 @@
             </div>
           </div>
 
+          <div id="home-milestone-pill" class="milestone-pill">每一个今天都算数</div>
+
           <div class="hero-dates">
             <span>相恋开始：<strong id="home-start-date">-</strong></span>
             <span>今天：<strong id="home-today-date">-</strong></span>
@@ -119,6 +128,26 @@
           </div>
         </div>
 
+        <!-- 首页数据概览条 -->
+        <div class="home-stats-strip" aria-label="空间概览">
+          <button type="button" class="stat-tile" data-goto="memories">
+            <span class="stat-value" id="stat-memories-count">0</span>
+            <span class="stat-label">珍藏回忆</span>
+          </button>
+          <button type="button" class="stat-tile" data-goto="diaries">
+            <span class="stat-value" id="stat-diaries-count">0</span>
+            <span class="stat-label">双人日记</span>
+          </button>
+          <button type="button" class="stat-tile" id="stat-moods-btn">
+            <span class="stat-value" id="stat-moods-count">0</span>
+            <span class="stat-label">本月心情</span>
+          </button>
+          <button type="button" class="stat-tile" data-goto="games">
+            <span class="stat-value" id="stat-requests-count">0</span>
+            <span class="stat-label">待回应申请</span>
+          </button>
+        </div>
+
         <!-- 首页实时申请提醒卡片（有待回应或最新动态时自动显示） -->
         <section id="home-requests-section" class="card home-requests-card hidden">
           <div class="section-head">
@@ -126,6 +155,54 @@
             <button type="button" class="btn-link" data-goto="games">去游戏板块</button>
           </div>
           <div id="home-requests-list" class="requests-list" style="margin-top: 0;"></div>
+        </section>
+
+        <!-- 首页：心情日记（每日打卡 + 月度心情日历） -->
+        <section id="home-mood-section" class="card mood-card">
+          <div class="section-head mood-section-head">
+            <div>
+              <h2>心情日记</h2>
+              <p class="panel-desc">每天打个卡，把彼此的小情绪放进日历里</p>
+            </div>
+            <span id="mood-month-stats" class="mood-stats-pill">本月 0 天</span>
+          </div>
+
+          <div class="mood-checkin-box">
+            <div class="mood-checkin-top">
+              <span class="mood-checkin-label">正在记录：<strong id="mood-checkin-date-label">今天</strong></span>
+              <button id="mood-back-today-btn" type="button" class="btn-link hidden">回到今天</button>
+            </div>
+
+            <div id="mood-picker" class="mood-picker" role="radiogroup" aria-label="选择心情"></div>
+
+            <form id="mood-form" class="mood-form">
+              <input id="mood-note-input" type="text" maxlength="80" placeholder="写一句此刻的小心情或想说的话（可选）..." />
+              <button id="mood-submit-btn" type="submit" class="btn btn-primary btn-sm">今日打卡</button>
+            </form>
+          </div>
+
+          <div class="mood-calendar-wrap">
+            <div class="mood-calendar-head">
+              <div class="mood-month-nav">
+                <button id="mood-prev-month" type="button" class="btn-icon-round" aria-label="上个月">‹</button>
+                <strong id="mood-month-title" class="mood-month-title">-</strong>
+                <button id="mood-next-month" type="button" class="btn-icon-round" aria-label="下个月">›</button>
+                <button id="mood-today-btn" type="button" class="btn-link">今天</button>
+              </div>
+              <div class="filter-pills mood-view-pills" role="tablist" aria-label="心情日历视角">
+                <button type="button" class="pill active" data-mood-filter="all">双人</button>
+                <button type="button" class="pill" data-mood-filter="me">我</button>
+                <button type="button" class="pill" data-mood-filter="partner">TA</button>
+              </div>
+            </div>
+
+            <div class="mood-calendar-weekdays" aria-hidden="true">
+              <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+            </div>
+            <div id="mood-calendar-grid" class="mood-calendar-grid"></div>
+          </div>
+
+          <div id="mood-day-detail" class="mood-day-detail"></div>
         </section>
 
         <div class="home-grid">
@@ -317,12 +394,19 @@
                 <input id="settings-start-date" type="date" required />
               </div>
               <div class="field">
-                <label for="settings-theme">网站主题</label>
+                <label for="settings-theme">网站配色主题（双方同步）</label>
                 <select id="settings-theme">
                   <option value="cream">奶油暖白（默认）</option>
                   <option value="blush">浅粉浪漫</option>
                   <option value="latte">焦糖拿铁</option>
                 </select>
+              </div>
+              <div class="field">
+                <label>本机显示模式</label>
+                <div class="mode-segmented" id="settings-color-mode">
+                  <button type="button" class="pill active" data-set-color-mode="light">☀️ 浅色</button>
+                  <button type="button" class="pill" data-set-color-mode="dark">🌙 黑夜模式</button>
+                </div>
               </div>
               <button type="submit" class="btn btn-primary">保存共同设置</button>
             </form>
@@ -489,7 +573,7 @@
   </div>
 
   <script src="supabase.min.js"></script>
-  <script src="config.js?v=3"></script>
-  <script src="app.js?v=3"></script>
+  <script src="config.js?v=4"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>

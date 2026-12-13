@@ -550,7 +550,7 @@ body {
   border-radius: var(--radius-pill);
   box-shadow: 0 12px 32px rgba(60, 44, 34, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(7, 1fr);
   padding: 5px;
   gap: 2px;
 }
@@ -1522,4 +1522,612 @@ body {
   height: 100vh;
   pointer-events: none;
   z-index: 9999;
+}
+
+/* ==========================================================================
+   v4 升级：首页质感增强、黑夜模式、心情日记与月度心情日历
+   ========================================================================== */
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.mode-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg-strong);
+  color: var(--text);
+  font-size: 0.82rem;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  transition: transform 0.2s var(--ease), background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.mode-toggle-btn:hover {
+  transform: translateY(-1px);
+}
+
+.mode-toggle-btn:active {
+  transform: scale(0.95);
+}
+
+/* 首页 Hero 质感增强 */
+.hero-card {
+  position: relative;
+  overflow: hidden;
+  padding: 30px 24px 24px;
+}
+
+.hero-card::before {
+  content: "";
+  position: absolute;
+  inset: -40% -20% auto -20%;
+  height: 220px;
+  background: radial-gradient(ellipse at center, var(--accent-soft) 0%, transparent 72%);
+  pointer-events: none;
+}
+
+.days-number {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.milestone-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 12px auto 2px;
+  padding: 5px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--primary);
+  font-size: 0.8rem;
+  font-weight: 500;
+  border: 1px solid var(--glass-border);
+}
+
+.hero-card {
+  text-align: center;
+}
+
+.hero-card .greeting-box {
+  text-align: left;
+}
+
+/* 首页数据概览条 */
+.home-stats-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.stat-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 14px 8px;
+  border-radius: var(--radius-md);
+  background: var(--glass-bg);
+  backdrop-filter: blur(18px) saturate(155%);
+  -webkit-backdrop-filter: blur(18px) saturate(155%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow);
+  color: var(--text);
+  font-family: inherit;
+  cursor: pointer;
+  transition: transform 0.2s var(--ease), box-shadow 0.2s var(--ease);
+}
+
+.stat-tile:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lg);
+}
+
+.stat-tile:active {
+  transform: scale(0.97);
+}
+
+.stat-value {
+  font-size: 1.32rem;
+  font-weight: 700;
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+.stat-label {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+@media (max-width: 520px) {
+  .home-stats-strip {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* 心情日记卡片与日历 */
+.mood-card {
+  margin-bottom: 18px;
+}
+
+.mood-section-head {
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.mood-stats-pill {
+  flex-shrink: 0;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--primary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  border: 1px solid var(--glass-border);
+}
+
+.mood-checkin-box {
+  background: rgba(255, 255, 255, 0.45);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  margin-bottom: 18px;
+}
+
+.mood-checkin-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.mood-checkin-label {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.mood-checkin-label strong {
+  color: var(--text);
+}
+
+.mood-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.mood-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 13px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg-strong);
+  color: var(--text);
+  font-size: 0.84rem;
+  font-family: inherit;
+  cursor: pointer;
+  transition: transform 0.16s var(--ease), box-shadow 0.16s var(--ease), background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.mood-chip:hover {
+  transform: translateY(-1px);
+}
+
+.mood-chip.active {
+  background: var(--primary);
+  color: #fff;
+  border-color: transparent;
+  box-shadow: 0 6px 16px var(--primary-glow);
+  font-weight: 600;
+}
+
+.mood-form {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.mood-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--glass-bg-strong);
+  color: var(--text);
+  font-size: 0.88rem;
+  font-family: inherit;
+  outline: none;
+}
+
+.mood-form input:focus {
+  border-color: var(--primary);
+}
+
+.mood-calendar-wrap {
+  margin-top: 6px;
+}
+
+.mood-calendar-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.mood-month-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mood-month-title {
+  min-width: 96px;
+  text-align: center;
+  font-size: 0.98rem;
+}
+
+.btn-icon-round {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg-strong);
+  color: var(--text);
+  font-size: 1.05rem;
+  line-height: 1;
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform 0.15s var(--ease), background-color 0.15s ease;
+}
+
+.btn-icon-round:hover {
+  transform: scale(1.06);
+}
+
+.mood-view-pills {
+  margin-bottom: 0;
+}
+
+.mood-view-pills .pill {
+  padding: 5px 12px;
+  font-size: 0.78rem;
+}
+
+.mood-calendar-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  margin-bottom: 6px;
+  text-align: center;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.mood-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+
+.mood-day-cell {
+  min-height: 58px;
+  padding: 6px 4px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.36);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+  cursor: pointer;
+  font-family: inherit;
+  color: var(--text);
+  transition: transform 0.15s var(--ease), border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.mood-day-cell.empty {
+  background: transparent;
+  cursor: default;
+  pointer-events: none;
+}
+
+.mood-day-cell:not(.empty):hover {
+  background: var(--glass-bg-strong);
+  border-color: var(--glass-border);
+  transform: translateY(-1px);
+}
+
+.mood-day-cell.has-mood {
+  background: rgba(255, 255, 255, 0.68);
+  border-color: var(--glass-border);
+}
+
+.mood-day-cell.is-today {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.mood-day-cell.is-selected {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px var(--primary-glow);
+  background: var(--glass-bg-strong);
+}
+
+.mood-day-cell.is-future {
+  opacity: 0.48;
+}
+
+.mood-day-num {
+  font-size: 0.76rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.mood-day-emojis {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 22px;
+  font-size: 1.02rem;
+  line-height: 1;
+}
+
+.mood-dot-empty {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--border);
+  opacity: 0.65;
+}
+
+.mood-day-detail {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mood-detail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
+
+.mood-detail-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+@media (min-width: 640px) {
+  .mood-detail-list {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.mood-detail-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 13px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.56);
+  border: 1px solid var(--glass-border);
+}
+
+.mood-detail-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  min-width: 0;
+}
+
+.mood-detail-emoji {
+  font-size: 1.35rem;
+  line-height: 1.1;
+}
+
+.mood-detail-who {
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.mood-detail-note {
+  margin: 2px 0 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  word-break: break-word;
+}
+
+.mode-segmented {
+  display: flex;
+  gap: 8px;
+}
+
+/* ==========================================================================
+   黑夜模式 (Liquid Glass Dark Mode)
+   ========================================================================== */
+html[data-color-mode="dark"] {
+  --bg: #111014;
+  --bg-soft: #1B1820;
+  --glow-1: rgba(168, 114, 108, 0.24);
+  --glow-2: rgba(124, 104, 148, 0.22);
+  --glow-3: rgba(154, 122, 98, 0.18);
+  --glass-bg: rgba(28, 25, 32, 0.72);
+  --glass-bg-strong: rgba(38, 34, 44, 0.88);
+  --glass-border: rgba(255, 255, 255, 0.12);
+  --glass-border-outer: rgba(255, 255, 255, 0.08);
+  --surface: rgba(32, 29, 36, 0.86);
+  --border: rgba(255, 255, 255, 0.12);
+  --text: #F2ECE6;
+  --text-muted: #A99F99;
+  --primary: #C89B84;
+  --primary-hover: #D9B09A;
+  --primary-glow: rgba(200, 155, 132, 0.28);
+  --accent: #E2A3A8;
+  --accent-soft: rgba(226, 163, 168, 0.16);
+  --danger: #E07A7A;
+  --danger-soft: rgba(224, 122, 122, 0.16);
+  --success: #79B986;
+  --shadow: 0 14px 38px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --shadow-lg: 0 24px 58px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  color-scheme: dark;
+}
+
+html[data-color-mode="dark"][data-theme="blush"] {
+  --glow-1: rgba(196, 110, 128, 0.24);
+  --glow-2: rgba(138, 92, 128, 0.22);
+  --primary: #DC949C;
+  --primary-hover: #EAA9B0;
+  --primary-glow: rgba(220, 148, 156, 0.28);
+}
+
+html[data-color-mode="dark"][data-theme="latte"] {
+  --glow-1: rgba(168, 120, 82, 0.24);
+  --glow-2: rgba(114, 90, 74, 0.22);
+  --primary: #C69878;
+  --primary-hover: #D6AB8D;
+  --primary-glow: rgba(198, 152, 120, 0.28);
+}
+
+html[data-color-mode="dark"] .desktop-nav,
+html[data-color-mode="dark"] .mobile-nav {
+  background: rgba(28, 25, 32, 0.86);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+html[data-color-mode="dark"] .nav-btn.active {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--primary);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+}
+
+html[data-color-mode="dark"] .hero-card {
+  background: linear-gradient(145deg, rgba(36, 32, 42, 0.84) 0%, rgba(24, 21, 28, 0.78) 100%);
+}
+
+html[data-color-mode="dark"] .hero-dates span,
+html[data-color-mode="dark"] .greeting-box,
+html[data-color-mode="dark"] .mood-checkin-box,
+html[data-color-mode="dark"] .mood-detail-item,
+html[data-color-mode="dark"] .recent-diary-item,
+html[data-color-mode="dark"] .recent-memory-card,
+html[data-color-mode="dark"] .memory-card,
+html[data-color-mode="dark"] .diary-card,
+html[data-color-mode="dark"] .anniv-card,
+html[data-color-mode="dark"] .message-card,
+html[data-color-mode="dark"] .request-card,
+html[data-color-mode="dark"] .draw-card,
+html[data-color-mode="dark"] .pill {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+html[data-color-mode="dark"] .mood-day-cell {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+html[data-color-mode="dark"] .mood-day-cell.has-mood {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+html[data-color-mode="dark"] .mood-day-cell.is-selected {
+  background: rgba(200, 155, 132, 0.16);
+  border-color: var(--primary);
+}
+
+html[data-color-mode="dark"] .pill.active {
+  background: var(--primary);
+  color: #161318;
+  border-color: transparent;
+}
+
+html[data-color-mode="dark"] .mood-chip.active {
+  color: #161318;
+}
+
+html[data-color-mode="dark"] .home-requests-card,
+html[data-color-mode="dark"] .next-anniversary-card {
+  background: linear-gradient(135deg, rgba(44, 36, 46, 0.85) 0%, var(--accent-soft) 100%);
+}
+
+html[data-color-mode="dark"] .field input,
+html[data-color-mode="dark"] .field textarea,
+html[data-color-mode="dark"] .field select,
+html[data-color-mode="dark"] .mood-form input,
+html[data-color-mode="dark"] .greeting-form input {
+  background: rgba(20, 18, 24, 0.72);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: var(--text);
+}
+
+html[data-color-mode="dark"] .field input:focus,
+html[data-color-mode="dark"] .field textarea:focus,
+html[data-color-mode="dark"] .field select:focus,
+html[data-color-mode="dark"] .mood-form input:focus {
+  background: rgba(28, 25, 34, 0.92);
+  border-color: var(--primary);
+}
+
+html[data-color-mode="dark"] .modal-card,
+html[data-color-mode="dark"] .lightbox-card {
+  background: rgba(30, 27, 35, 0.94);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+html[data-color-mode="dark"] .avatar {
+  border-color: rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+html[data-color-mode="dark"] .btn-primary {
+  color: #161318;
+  font-weight: 600;
+}
+
+@media (max-width: 520px) {
+  .mode-toggle-label {
+    display: none;
+  }
+  .mode-toggle-btn {
+    padding: 6px 10px;
+  }
+  .mood-day-cell {
+    min-height: 50px;
+    padding: 4px 2px;
+  }
+  .mood-day-emojis {
+    font-size: 0.92rem;
+  }
 }
