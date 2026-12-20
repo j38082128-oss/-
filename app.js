@@ -88,6 +88,59 @@
     { key: 'spicy', emoji: '🔥', label: '上头' }
   ];
 
+  const STATUS_PRESETS = [
+    { emoji: '💭', text: '在想你' },
+    { emoji: '💼', text: '搬砖中' },
+    { emoji: '🐟', text: '摸鱼中' },
+    { emoji: '🚿', text: '刚洗完澡' },
+    { emoji: '😴', text: '准备睡了' },
+    { emoji: '🎮', text: '打游戏中' },
+    { emoji: '🍜', text: '吃饭中' },
+    { emoji: '🎧', text: '想听你声音' }
+  ];
+
+  const DAILY_QA_QUESTIONS = [
+    '你觉得对方做什么小动作最让你心动或破防？',
+    '第一次见面对方给你留下最深的印象是什么？',
+    '最近一次偷偷想对方想到笑，是因为哪件事？',
+    '如果现在有一张瞬间传送券，你最想拉他去哪？',
+    '你觉得我们俩最互补的一点是什么？',
+    '对方发来的哪句话或语音，你印象最深、甚至舍不得删？',
+    '最近一次吃醋或者有点小失落，是因为什么？',
+    '下次见面第一件事，你最想先抱多久？',
+    '你觉得对方身上最被低估的优点是什么？',
+    '异地最难熬的时刻，通常是什么时候？',
+    '有什么话你一直想跟他说，但平时不太好意思开口？',
+    '对方最像哪一种小动物？为什么？',
+    '如果用一首歌形容我们最近的状态，你会选哪首？',
+    '你更喜欢白天粘在一起聊天，还是深夜挂着语音？',
+    '哪一次吵架或小别扭之后，你反而觉得我们更近了？',
+    '你希望十年后的我们，过着什么样的日常？',
+    '说出对方一个只有你才知道的小习惯。',
+    '你觉得谁在这段关系里更爱撒娇？举个例子！',
+    '在对方眼里，你觉得自己最吸引他的地方是什么？',
+    '最近有没有哪个瞬间，突然特别感谢能遇到对方？',
+    '如果你能偷看对方手机里的一样东西，你最想看什么？',
+    '下次一起去旅行，你最期待的城市或景点是哪里？',
+    '对方做过哪件小事让你觉得“他真的好在乎我”？',
+    '今晚如果只能提一个小要求，你最想让对方做什么？'
+  ];
+
+  const WHEEL_PRESETS = {
+    boss: {
+      topic: '今晚听谁的',
+      options: ['今晚听车车的', '今晚听阿琪的', '猜拳三局两胜', '一起打语音商量', '听先发晚安那位的', '明天再算总账']
+    },
+    movie: {
+      topic: '连麦干什么',
+      options: ['一起看电影', '纯挂语音聊天', '玩双人游戏', '一起听歌发呆', '互发今日自拍', '真心话大冒险']
+    },
+    dare: {
+      topic: '深夜小惩罚',
+      options: ['发语音叫三声宝贝', '拍一张局部氛围照', '立刻兑现申请单', '低声哄对方五分钟', '发个专属小红包', '免死金牌逃过一劫']
+    }
+  };
+
   const GREETING_PRESETS = [
     '今天也要一起好好生活呀',
     '隔着屏幕也在想你',
@@ -120,6 +173,14 @@
     moodViewFilter: 'all',
     colorMode: 'light',
     reportWeekOffset: 0,
+    missPokes: [],
+    dailyQa: [],
+    wheelSpins: [],
+    wheelTopic: '今晚听谁的',
+    wheelOptions: [...WHEEL_PRESETS.boss.options],
+    wheelAngle: 0,
+    wheelSpinning: false,
+    selectedStatusEmoji: '💭',
     realtimeChannel: null,
     signedUrlCache: new Map(),
     diaryAutosaveTimer: null
@@ -427,6 +488,9 @@
     state.loveRequests = [];
     state.gameDraws = [];
     state.moods = [];
+    state.missPokes = [];
+    state.dailyQa = [];
+    state.wheelSpins = [];
     state.signedUrlCache.clear();
 
     [
@@ -488,7 +552,7 @@
 
     state.coupleId = memberRow.couple_id;
 
-    const [coupleRes, profilesRes, memoriesRes, diariesRes, annivRes, msgRes, reqRes, drawRes, moodRes] = await Promise.all([
+    const [coupleRes, profilesRes, memoriesRes, diariesRes, annivRes, msgRes, reqRes, drawRes, moodRes, missRes, qaRes, wheelRes] = await Promise.all([
       supabaseClient.from('couples').select('*').eq('id', state.coupleId).single(),
       supabaseClient.from('profiles').select('*').eq('couple_id', state.coupleId),
       supabaseClient
@@ -530,7 +594,25 @@
         .from('mood_entries')
         .select('*')
         .eq('couple_id', state.coupleId)
-        .order('mood_date', { ascending: false })
+        .order('mood_date', { ascending: false }),
+      supabaseClient
+        .from('miss_pokes')
+        .select('*')
+        .eq('couple_id', state.coupleId)
+        .order('created_at', { ascending: false })
+        .limit(300),
+      supabaseClient
+        .from('daily_qa')
+        .select('*')
+        .eq('couple_id', state.coupleId)
+        .order('question_date', { ascending: false })
+        .limit(60),
+      supabaseClient
+        .from('wheel_spins')
+        .select('*')
+        .eq('couple_id', state.coupleId)
+        .order('created_at', { ascending: false })
+        .limit(20)
     ]);
 
     if (coupleRes.error) {
@@ -547,6 +629,9 @@
     state.loveRequests = reqRes.data || [];
     state.gameDraws = drawRes.data || [];
     state.moods = moodRes?.error ? [] : (moodRes?.data || []);
+    state.missPokes = missRes?.error ? [] : (missRes?.data || []);
+    state.dailyQa = qaRes?.error ? [] : (qaRes?.data || []);
+    state.wheelSpins = wheelRes?.error ? [] : (wheelRes?.data || []);
     const todayNow = todayIsoDate();
     if (!state.moodSelectedDate) state.moodSelectedDate = todayNow;
     if (!state.moodMonth) state.moodMonth = todayNow.slice(0, 7);
@@ -583,6 +668,9 @@
       .on('postgres_changes', { event: '*', schema: 'public', table: 'love_requests', filter }, () => refreshSection('love_requests'))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'game_draws', filter }, () => refreshSection('game_draws'))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'mood_entries', filter }, () => refreshSection('moods'))
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'miss_pokes', filter }, (payload) => handleIncomingPoke(payload?.new))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'daily_qa', filter }, () => refreshSection('daily_qa'))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'wheel_spins', filter }, () => refreshSection('wheel_spins'))
       .subscribe((status) => {
         if (status === 'SUBSCRIBED') {
           els.syncStatus.textContent = '实时同步中';
@@ -687,6 +775,33 @@
         .order('mood_date', { ascending: false });
       if (!error && data) state.moods = data;
       renderHome();
+    } else if (section === 'miss_pokes') {
+      const { data, error } = await supabaseClient
+        .from('miss_pokes')
+        .select('*')
+        .eq('couple_id', state.coupleId)
+        .order('created_at', { ascending: false })
+        .limit(300);
+      if (!error && data) state.missPokes = data;
+      renderHomeMiss();
+    } else if (section === 'daily_qa') {
+      const { data, error } = await supabaseClient
+        .from('daily_qa')
+        .select('*')
+        .eq('couple_id', state.coupleId)
+        .order('question_date', { ascending: false })
+        .limit(60);
+      if (!error && data) state.dailyQa = data;
+      renderDailyQa();
+    } else if (section === 'wheel_spins') {
+      const { data, error } = await supabaseClient
+        .from('wheel_spins')
+        .select('*')
+        .eq('couple_id', state.coupleId)
+        .order('created_at', { ascending: false })
+        .limit(20);
+      if (!error && data) state.wheelSpins = data;
+      renderWheelHistory();
     }
   }
 
@@ -742,6 +857,7 @@
     renderAnniversaries();
     renderMessages();
     renderGames();
+    renderWheelSection();
     renderSettings();
   }
 
@@ -757,6 +873,22 @@
     renderAvatarElement($('home-avatar-partner'), partnerProfile, '伴');
     $('home-name-me').textContent = myProfile?.nickname || '我';
     $('home-name-partner').textContent = partnerProfile?.nickname || '等待伴侣加入';
+
+    const myStatusBtn = $('home-status-me');
+    if (myStatusBtn) {
+      myStatusBtn.textContent = myProfile?.status_text
+        ? `${myProfile.status_emoji || '💭'} ${myProfile.status_text}`
+        : '+ 设置状态';
+    }
+    const partnerStatusEl = $('home-status-partner');
+    if (partnerStatusEl) {
+      if (partnerProfile?.status_text) {
+        partnerStatusEl.textContent = `${partnerProfile.status_emoji || '💭'} ${partnerProfile.status_text}`;
+        partnerStatusEl.classList.remove('hidden');
+      } else {
+        partnerStatusEl.classList.add('hidden');
+      }
+    }
 
     const todayStr = todayIsoDate();
     const diff = daysBetween(state.couple.start_date, todayStr);
@@ -814,7 +946,9 @@
     if ($('stat-moods-count')) $('stat-moods-count').textContent = myMonthMoods.size;
     if ($('stat-requests-count')) $('stat-requests-count').textContent = pendingReqCount;
 
+    renderHomeMiss();
     renderHomeMoods();
+    renderDailyQa();
 
     // 首页展示待处理或已同意的最新申请（最多 3 条）
     const homeReqSection = $('home-requests-section');
@@ -1309,6 +1443,265 @@
       lines.push(`${row.weekday}(${row.shortDate})｜${data.myName}: ${mText}｜${data.partnerName}: ${pText}`);
     });
     return lines.join('\n');
+  }
+
+
+  function launchMissHearts() {
+    let layer = document.querySelector('.miss-float-layer');
+    if (!layer) {
+      layer = document.createElement('div');
+      layer.className = 'miss-float-layer';
+      document.body.appendChild(layer);
+    }
+    const icons = ['💓', '💗', '✨', '💖', '🫶'];
+    for (let i = 0; i < 8; i++) {
+      const span = document.createElement('span');
+      span.className = 'miss-float-item';
+      span.textContent = icons[i % icons.length];
+      span.style.left = `${16 + Math.random() * 68}vw`;
+      span.style.animationDelay = `${i * 70}ms`;
+      layer.appendChild(span);
+      setTimeout(() => span.remove(), 2200);
+    }
+  }
+
+  async function handleIncomingPoke(newRow) {
+    await refreshSection('miss_pokes');
+    if (newRow && newRow.sender_id && newRow.sender_id !== state.user?.id) {
+      launchMissHearts();
+      if (navigator.vibrate) navigator.vibrate([40, 30, 60]);
+      showToast(`💓 ${getNickname(newRow.sender_id)} 刚刚戳了戳你，说想你了`, 'success');
+    }
+  }
+
+  function renderHomeMiss() {
+    const todayPrefix = todayIsoDate();
+    const todayCount = state.missPokes.filter((p) => {
+      if (!p.created_at) return false;
+      const d = new Date(p.created_at);
+      const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      return iso === todayPrefix;
+    }).length;
+    const total = state.missPokes.length;
+    const badge = $('miss-today-badge');
+    const hint = $('miss-total-hint');
+    if (badge) badge.textContent = `今日 ${todayCount}`;
+    if (hint) hint.textContent = `累计想念 ${total} 次`;
+  }
+
+  function getTodayDailyQuestion(isoDate) {
+    const num = Number(isoDate.replace(/-/g, '')) || 1;
+    const idx = num % DAILY_QA_QUESTIONS.length;
+    return DAILY_QA_QUESTIONS[idx];
+  }
+
+  function renderDailyQa() {
+    const qEl = $('daily-qa-question');
+    const ansEl = $('daily-qa-answers');
+    const datePill = $('daily-qa-date-pill');
+    const hintEl = $('daily-qa-hint');
+    const submitBtn = $('daily-qa-submit-btn');
+    const inputEl = $('daily-qa-input');
+    const histEl = $('daily-qa-history');
+    if (!qEl || !ansEl || !state.user) return;
+
+    const todayStr = todayIsoDate();
+    const question = getTodayDailyQuestion(todayStr);
+    qEl.textContent = `Q：${question}`;
+    if (datePill) datePill.textContent = todayStr.slice(5);
+
+    const todayRows = state.dailyQa.filter((r) => r.question_date === todayStr);
+    const myRow = todayRows.find((r) => r.author_id === state.user.id) || null;
+    const partnerRow = todayRows.find((r) => r.author_id !== state.user.id) || null;
+    const partnerProfile = state.profiles.find((p) => p.id !== state.user.id) || null;
+    const partnerName = partnerProfile?.nickname || 'TA';
+    const unlocked = Boolean(myRow && partnerRow);
+
+    ansEl.innerHTML = '';
+    if (myRow) {
+      const box = document.createElement('div');
+      box.className = 'daily-qa-box';
+      box.innerHTML = `<div class="daily-qa-who">${escapeHtml(getNickname(state.user.id))}（我）</div><p class="daily-qa-text">${escapeHtml(myRow.answer)}</p>`;
+      ansEl.appendChild(box);
+    }
+    if (partnerRow) {
+      const box = document.createElement('div');
+      box.className = unlocked ? 'daily-qa-box' : 'daily-qa-box locked';
+      box.innerHTML = unlocked
+        ? `<div class="daily-qa-who">${escapeHtml(partnerName)}</div><p class="daily-qa-text">${escapeHtml(partnerRow.answer)}</p>`
+        : `<div class="daily-qa-who">${escapeHtml(partnerName)}</div><p class="daily-qa-text">🔒 TA 已作答，提交你的答案即可解锁查看</p>`;
+      ansEl.appendChild(box);
+    }
+
+    if (inputEl && document.activeElement !== inputEl) {
+      inputEl.value = myRow?.answer || '';
+    }
+    if (submitBtn) submitBtn.textContent = myRow ? '更新我的答案' : '提交答案';
+    if (hintEl) {
+      hintEl.textContent = unlocked
+        ? '✨ 今日双方已解锁'
+        : myRow
+          ? `已提交，等待 ${partnerName} 作答后解锁`
+          : '提交后等待双方解锁';
+    }
+
+    if (histEl) {
+      histEl.innerHTML = '';
+      const pastMap = new Map();
+      state.dailyQa.forEach((r) => {
+        if (r.question_date === todayStr) return;
+        if (!pastMap.has(r.question_date)) pastMap.set(r.question_date, []);
+        pastMap.get(r.question_date).push(r);
+      });
+      const unlockedDates = Array.from(pastMap.entries())
+        .filter(([, rows]) => rows.length >= 2)
+        .sort((a, b) => b[0].localeCompare(a[0]))
+        .slice(0, 3);
+      unlockedDates.forEach(([d, rows]) => {
+        const item = document.createElement('div');
+        item.className = 'daily-qa-hist-item';
+        const q = rows[0].question;
+        item.innerHTML = `
+          <div class="daily-qa-hist-q">${d.slice(5)} · ${escapeHtml(q)}</div>
+          ${rows.map((r) => `<div class="daily-qa-hist-a"><strong>${escapeHtml(getNickname(r.author_id))}：</strong>${escapeHtml(r.answer)}</div>`).join('')}
+        `;
+        histEl.appendChild(item);
+      });
+    }
+  }
+
+  function renderWheelSection() {
+    const textarea = $('wheel-options-input');
+    if (textarea && !textarea.value.trim()) {
+      textarea.value = state.wheelOptions.join('\n');
+    }
+    drawWheelCanvas();
+    renderWheelHistory();
+  }
+
+  function drawWheelCanvas() {
+    const canvas = $('lucky-wheel-canvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const size = canvas.width;
+    const cx = size / 2;
+    const cy = size / 2;
+    const radius = cx - 8;
+    const opts = state.wheelOptions.length >= 2 ? state.wheelOptions : ['选项1', '选项2'];
+    const slice = (Math.PI * 2) / opts.length;
+    const colors = ['#D69499', '#8C6D5B', '#C7A27C', '#9E7B9B', '#7C9A92', '#C27D73', '#B08968', '#8D86A6'];
+
+    ctx.clearRect(0, 0, size, size);
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(state.wheelAngle);
+
+    opts.forEach((label, i) => {
+      const start = i * slice;
+      const end = start + slice;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, radius, start, end);
+      ctx.closePath();
+      ctx.fillStyle = colors[i % colors.length];
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+      ctx.stroke();
+
+      ctx.save();
+      ctx.rotate(start + slice / 2);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '600 13px "PingFang SC", "Microsoft YaHei", sans-serif';
+      const short = label.length > 7 ? label.slice(0, 7) + '…' : label;
+      ctx.fillText(short, radius - 14, 5);
+      ctx.restore();
+    });
+
+    // 中心圆点
+    ctx.beginPath();
+    ctx.arc(0, 0, 18, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.92)';
+    ctx.fill();
+    ctx.fillStyle = '#8C6D5B';
+    ctx.font = '700 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('转', 0, 4);
+
+    ctx.restore();
+  }
+
+  function renderWheelHistory() {
+    const list = $('wheel-history-list');
+    if (!list) return;
+    list.innerHTML = '';
+    if (!state.wheelSpins.length) {
+      list.innerHTML = '<div class="hint-text">还没有转动记录</div>';
+      return;
+    }
+    state.wheelSpins.slice(0, 6).forEach((s) => {
+      const row = document.createElement('div');
+      row.className = 'wheel-hist-item';
+      row.innerHTML = `<span><strong>${escapeHtml(getNickname(s.spinner_id))}</strong> 抽中：<strong>${escapeHtml(s.result_text)}</strong></span><span class="hint-text">${formatTimestamp(s.created_at)}</span>`;
+      list.appendChild(row);
+    });
+  }
+
+  function spinLuckyWheel() {
+    if (state.wheelSpinning || state.wheelOptions.length < 2) return;
+    state.wheelSpinning = true;
+    const btn = $('wheel-spin-btn');
+    if (btn) btn.disabled = true;
+
+    const opts = state.wheelOptions;
+    const winnerIndex = Math.floor(Math.random() * opts.length);
+    const slice = (Math.PI * 2) / opts.length;
+    // 顶部指针在 -PI/2，计算目标角度
+    const targetMod = (-Math.PI / 2 - (winnerIndex + 0.5) * slice) % (Math.PI * 2);
+    const currentMod = state.wheelAngle % (Math.PI * 2);
+    let delta = targetMod - currentMod;
+    if (delta < 0) delta += Math.PI * 2;
+    const totalDelta = Math.PI * 2 * 6 + delta;
+    const startAngle = state.wheelAngle;
+    const duration = 3000;
+    const startTime = performance.now();
+
+    function frame(now) {
+      const t = Math.min((now - startTime) / duration, 1);
+      const easeOut = 1 - Math.pow(1 - t, 3);
+      state.wheelAngle = startAngle + totalDelta * easeOut;
+      drawWheelCanvas();
+      if (t < 1) {
+        requestAnimationFrame(frame);
+      } else {
+        state.wheelSpinning = false;
+        if (btn) btn.disabled = false;
+        const resultText = opts[winnerIndex];
+        const resBox = $('wheel-result-box');
+        if (resBox) {
+          resBox.textContent = `🎉 抽中：${resultText}`;
+          resBox.classList.remove('hidden');
+        }
+        showToast(`转盘结果：${resultText}`, 'success');
+        if (supabaseClient && state.coupleId) {
+          supabaseClient.from('wheel_spins').insert({
+            couple_id: state.coupleId,
+            spinner_id: state.user.id,
+            topic: state.wheelTopic,
+            options_text: opts.join('\n'),
+            result_text: resultText
+          }).then(({ error }) => {
+            if (error && error.message?.includes('wheel_spins')) {
+              showToast('请先在 Supabase 运行 supabase_add_v7.sql 同步转盘记录', 'error');
+            } else {
+              refreshSection('wheel_spins');
+            }
+          });
+        }
+      }
+    }
+    requestAnimationFrame(frame);
   }
 
   function renderMemories() {
@@ -1970,6 +2363,151 @@
         showToast('当前浏览器不支持自动复制，请长按保存图片', 'info');
       }
     });
+
+    // 1. 状态小气泡
+    $('home-status-me')?.addEventListener('click', () => {
+      const myProfile = getProfileById(state.user?.id);
+      state.selectedStatusEmoji = myProfile?.status_emoji || '💭';
+      $('status-custom-input').value = myProfile?.status_text || '';
+      const presetsWrap = $('status-presets');
+      if (presetsWrap) {
+        presetsWrap.innerHTML = '';
+        STATUS_PRESETS.forEach((p) => {
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = `status-preset-chip ${myProfile?.status_text === p.text ? 'active' : ''}`;
+          chip.textContent = `${p.emoji} ${p.text}`;
+          chip.addEventListener('click', () => {
+            state.selectedStatusEmoji = p.emoji;
+            $('status-custom-input').value = p.text;
+            presetsWrap.querySelectorAll('.status-preset-chip').forEach((c) => c.classList.remove('active'));
+            chip.classList.add('active');
+          });
+          presetsWrap.appendChild(chip);
+        });
+      }
+      $('status-modal').classList.remove('hidden');
+    });
+
+    $('status-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const text = $('status-custom-input').value.trim();
+      const emoji = text ? (state.selectedStatusEmoji || '💭') : '';
+      const { error } = await supabaseClient
+        .from('profiles')
+        .update({ status_emoji: emoji, status_text: text, status_updated_at: new Date().toISOString() })
+        .eq('id', state.user.id);
+      if (error) {
+        const msg = error.message?.includes('status_text')
+          ? '请先在 Supabase 运行 supabase_add_v7.sql'
+          : error.message;
+        showToast('更新状态失败：' + msg, 'error');
+        return;
+      }
+      $('status-modal').classList.add('hidden');
+      showToast('状态已同步给对方', 'success');
+      await refreshSection('profiles');
+    });
+
+    $('clear-status-btn')?.addEventListener('click', async () => {
+      const { error } = await supabaseClient
+        .from('profiles')
+        .update({ status_emoji: '', status_text: '', status_updated_at: null })
+        .eq('id', state.user.id);
+      if (error) {
+        showToast('清除失败：' + error.message, 'error');
+        return;
+      }
+      $('status-modal').classList.add('hidden');
+      showToast('已清除状态', 'success');
+      await refreshSection('profiles');
+    });
+
+    // 2. 「我想你了」一键戳一戳
+    $('miss-poke-btn')?.addEventListener('click', async () => {
+      launchMissHearts();
+      if (navigator.vibrate) navigator.vibrate(35);
+      const { error } = await supabaseClient.from('miss_pokes').insert({
+        couple_id: state.coupleId,
+        sender_id: state.user.id
+      });
+      if (error) {
+        const msg = error.message?.includes('miss_pokes')
+          ? '请先在 Supabase 运行 supabase_add_v7.sql'
+          : error.message;
+        showToast('发送失败：' + msg, 'error');
+        return;
+      }
+      showToast('💓 已把想念发给对方', 'success');
+      await refreshSection('miss_pokes');
+    });
+
+    // 4. 双人每日一题
+    $('daily-qa-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const answer = $('daily-qa-input').value.trim();
+      if (!answer) return;
+      const todayStr = todayIsoDate();
+      const question = getTodayDailyQuestion(todayStr);
+      const btn = $('daily-qa-submit-btn');
+      btn.disabled = true;
+      const { error } = await supabaseClient
+        .from('daily_qa')
+        .upsert(
+          {
+            couple_id: state.coupleId,
+            question_date: todayStr,
+            question,
+            author_id: state.user.id,
+            answer
+          },
+          { onConflict: 'couple_id,question_date,author_id' }
+        );
+      btn.disabled = false;
+      if (error) {
+        const msg = error.message?.includes('daily_qa')
+          ? '请先在 Supabase 运行 supabase_add_v7.sql'
+          : error.message;
+        showToast('提交失败：' + msg, 'error');
+        return;
+      }
+      showToast('答案已提交！', 'success');
+      await refreshSection('daily_qa');
+    });
+
+    // 6. 线上大转盘
+    document.querySelectorAll('[data-wheel-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.wheelPreset;
+        const preset = WHEEL_PRESETS[key];
+        if (!preset) return;
+        document.querySelectorAll('[data-wheel-preset]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.wheelTopic = preset.topic;
+        state.wheelOptions = [...preset.options];
+        const ta = $('wheel-options-input');
+        if (ta) ta.value = state.wheelOptions.join('\n');
+        $('wheel-result-box')?.classList.add('hidden');
+        drawWheelCanvas();
+      });
+    });
+
+    $('wheel-apply-btn')?.addEventListener('click', () => {
+      const lines = ($('wheel-options-input')?.value || '')
+        .split('\n')
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .slice(0, 10);
+      if (lines.length < 2) {
+        showToast('至少填写 2 个选项哦', 'error');
+        return;
+      }
+      state.wheelOptions = lines;
+      drawWheelCanvas();
+      showToast('转盘选项已更新', 'success');
+    });
+
+    $('wheel-spin-btn')?.addEventListener('click', spinLuckyWheel);
 
     document.querySelectorAll('[data-mood-filter]').forEach((btn) => {
       btn.addEventListener('click', () => {
