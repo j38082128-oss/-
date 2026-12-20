@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#F8F3EB" />
   <title>我们的两个人</title>
-  <link rel="stylesheet" href="styles.css?v=5" />
+  <link rel="stylesheet" href="styles.css?v=6" />
 </head>
 <body>
   <!-- 断网提示条 -->
@@ -165,7 +165,10 @@
               <h2>心情日记</h2>
               <p class="panel-desc">每天打个卡，把彼此的小情绪放进日历里</p>
             </div>
-            <span id="mood-month-stats" class="mood-stats-pill">本月 0 天</span>
+            <div class="mood-head-actions">
+              <span id="mood-month-stats" class="mood-stats-pill">本月 0 天</span>
+              <button id="open-weekly-report-btn" type="button" class="btn-export-report">导出周报</button>
+            </div>
           </div>
 
           <div class="mood-checkin-box">
@@ -314,6 +317,8 @@
               <button type="button" class="pill" data-quick-req="发一张现在的自拍">发一张现在的自拍</button>
               <button type="button" class="pill" data-quick-req="今晚连麦看电影">今晚连麦看电影</button>
               <button type="button" class="pill" data-quick-req="今晚线上听我指挥">今晚线上听我指挥</button>
+              <button type="button" class="pill" data-quick-req="低声语音哄我十分钟">低声语音哄我十分钟</button>
+              <button type="button" class="pill" data-quick-req="今晚开视频陪我到睡着">今晚开视频陪我到睡着</button>
             </div>
 
             <form id="love-request-form" class="form-stack">
@@ -342,6 +347,7 @@
               <div class="filter-pills" style="margin-bottom: 0;">
                 <button type="button" class="pill active" data-draw-mode="sweet">温柔甜系</button>
                 <button type="button" class="pill" data-draw-mode="spicy">微醺撩人</button>
+                <button type="button" class="pill pill-wild" data-draw-mode="wild">深夜大胆</button>
               </div>
               <div class="draw-buttons">
                 <button id="draw-truth-btn" type="button" class="btn btn-secondary btn-sm">抽真心话</button>
@@ -557,6 +563,29 @@
     </div>
   </div>
 
+  <!-- 弹窗：导出心情周报 -->
+  <div id="weekly-report-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="weekly-report-title">
+    <div class="modal-backdrop" data-close-modal="weekly-report-modal"></div>
+    <div class="modal-card modal-card-report">
+      <div class="modal-header">
+        <h3 id="weekly-report-title">心情周报</h3>
+        <button type="button" class="icon-close" data-close-modal="weekly-report-modal" aria-label="关闭">&times;</button>
+      </div>
+      <div class="report-week-nav">
+        <button id="report-prev-week" type="button" class="btn-icon-round" aria-label="上一周">‹</button>
+        <strong id="report-week-label">-</strong>
+        <button id="report-next-week" type="button" class="btn-icon-round" aria-label="下一周">›</button>
+      </div>
+      <div class="report-canvas-wrap">
+        <canvas id="weekly-report-canvas" class="weekly-report-canvas"></canvas>
+      </div>
+      <div class="report-actions">
+        <button id="copy-weekly-report-btn" type="button" class="btn btn-secondary btn-sm">复制文字版</button>
+        <button id="download-weekly-report-btn" type="button" class="btn btn-primary btn-sm">保存周报图片</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 弹窗：照片大图预览 -->
   <div id="lightbox-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="照片详情">
     <div class="modal-backdrop" data-close-modal="lightbox-modal"></div>
@@ -574,7 +603,7 @@
   </div>
 
   <script src="supabase.min.js"></script>
-  <script src="config.js?v=5"></script>
-  <script src="app.js?v=5"></script>
+  <script src="config.js?v=6"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>

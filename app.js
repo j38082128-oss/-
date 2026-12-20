@@ -55,6 +55,26 @@
         '在留言板写一句只有你们两个人才能看懂的“暗号情话”。',
         '现在立刻兑现对方最近一次发在「线上申请单」里的要求。'
       ]
+    },
+    wild: {
+      '真心话': [
+        '坦白说，对方哪一个动作、表情或低沉的语气最容易让你瞬间上头？',
+        '如果今晚你们没有隔着屏幕、就在同一张床上，你最想先做什么？',
+        '说出你脑海里幻想过最多次、但还没好意思直接开口的两个人独处场景。',
+        '你觉得自己在这段关系里更偏向主导的一方，还是更享受被对方掌控的感觉？',
+        '最近一次因为想对方而心里痒痒、睡不着，具体想到了什么画面？',
+        '下次见面关上门后的前十分钟，你希望对方怎么对你？',
+        '有没有哪一句平时不敢在白天发、只敢在深夜对他说的话？现在说出来。'
+      ],
+      '大冒险': [
+        '贴近麦克风用最贴耳、低沉的声音，慢速叫对方三声昵称，再补一句深夜悄悄话。',
+        '拍一张只在今晚发给他的氛围感局部照（锁骨、腹肌线条或刚洗完澡的背影，自愿为前提）。',
+        '发起 3 分钟语音连麦，这 3 分钟里完全由对方出题、你负责乖乖照做。',
+        '把手机灯调暗开视频 30 秒，不许说话只用眼神盯着镜头看对方，谁先挪开眼算输。',
+        '在「线上申请单」里立刻发一条今晚最想兑现的专属请求，不许敷衍。',
+        '录一条 20 秒的喘息或贴耳低语晚安语音，用平时绝对不会发给别人的语气。',
+        '给对方描述一个今晚视频连麦时的“专属暗号”，以后只要一发出来彼此就懂。'
+      ]
     }
   };
 
@@ -99,6 +119,7 @@
     moodPickerKey: 'happy',
     moodViewFilter: 'all',
     colorMode: 'light',
+    reportWeekOffset: 0,
     realtimeChannel: null,
     signedUrlCache: new Map(),
     diaryAutosaveTimer: null
@@ -1042,6 +1063,254 @@
     detailEl.appendChild(list);
   }
 
+
+  function getWeekDates(weekOffset = 0) {
+    const today = new Date(todayIsoDate() + 'T00:00:00');
+    const dayOfWeek = (today.getDay() + 6) % 7; // Monday = 0
+    const monday = new Date(today.getTime() - dayOfWeek * 86400000 + weekOffset * 7 * 86400000);
+    const dates = [];
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(monday.getTime() + i * 86400000);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      dates.push(`${y}-${m}-${day}`);
+    }
+    return dates;
+  }
+
+  function buildWeeklyReportData(weekOffset = 0) {
+    const dates = getWeekDates(weekOffset);
+    const dateSet = new Set(dates);
+    const myProfile = getProfileById(state.user?.id);
+    const partnerProfile = state.profiles.find((p) => p.id !== state.user?.id) || null;
+    const myName = myProfile?.nickname || '我';
+    const partnerName = partnerProfile?.nickname || 'TA';
+
+    const weekEntries = state.moods.filter((m) => dateSet.has(m.mood_date));
+    const myEntries = weekEntries.filter((m) => m.author_id === state.user?.id);
+    const partnerEntries = weekEntries.filter((m) => m.author_id !== state.user?.id);
+
+    const moodCounts = new Map();
+    weekEntries.forEach((e) => {
+      const key = `${e.mood_emoji} ${e.mood_label}`;
+      moodCounts.set(key, (moodCounts.get(key) || 0) + 1);
+    });
+    const topMoodEntry = Array.from(moodCounts.entries()).sort((a, b) => b[1] - a[1])[0] || null;
+
+    const weekdays = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+    const rows = dates.map((iso, idx) => ({
+      iso,
+      weekday: weekdays[idx],
+      shortDate: iso.slice(5).replace('-', '/'),
+      mine: myEntries.find((e) => e.mood_date === iso) || null,
+      partner: partnerEntries.find((e) => e.mood_date === iso) || null
+    }));
+
+    const startDate = state.couple?.start_date || todayIsoDate();
+    const diff = daysBetween(startDate, todayIsoDate());
+    const totalDays = diff >= 0 ? diff + 1 : 0;
+
+    return {
+      spaceName: state.couple?.name || '我们的两个人',
+      startIso: dates[0],
+      endIso: dates[6],
+      rangeLabel: `${dates[0].slice(5).replace('-', '.')} - ${dates[6].slice(5).replace('-', '.')}`,
+      myName,
+      partnerName,
+      myCount: myEntries.length,
+      partnerCount: partnerEntries.length,
+      totalEntries: weekEntries.length,
+      topMood: topMoodEntry ? `${topMoodEntry[0]}（${topMoodEntry[1]}次）` : '暂无记录',
+      totalDays,
+      rows
+    };
+  }
+
+  function roundRectPath(ctx, x, y, w, h, r) {
+    const radius = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y);
+    ctx.arcTo(x + w, y, x + w, y + h, radius);
+    ctx.arcTo(x + w, y + h, x, y + h, radius);
+    ctx.arcTo(x, y + h, x, y, radius);
+    ctx.arcTo(x, y, x + w, y, radius);
+    ctx.closePath();
+  }
+
+  function truncateCanvasText(ctx, text, maxWidth) {
+    const str = String(text || '');
+    if (ctx.measureText(str).width <= maxWidth) return str;
+    let out = '';
+    for (const ch of str) {
+      if (ctx.measureText(out + ch + '…').width > maxWidth) break;
+      out += ch;
+    }
+    return out + '…';
+  }
+
+  function renderWeeklyReportCanvas() {
+    const canvas = $('weekly-report-canvas');
+    if (!canvas || !state.user) return;
+    const data = buildWeeklyReportData(state.reportWeekOffset);
+    const labelEl = $('report-week-label');
+    if (labelEl) labelEl.textContent = `${data.startIso.slice(0, 4)} · ${data.rangeLabel}`;
+
+    const isDark = state.colorMode === 'dark';
+    const W = 720;
+    const H = 1040;
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+
+    // 背景渐变与氛围光晕
+    const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+    if (isDark) {
+      bgGrad.addColorStop(0, '#141218');
+      bgGrad.addColorStop(0.5, '#1D1824');
+      bgGrad.addColorStop(1, '#121015');
+    } else {
+      bgGrad.addColorStop(0, '#FAF4EC');
+      bgGrad.addColorStop(0.5, '#F2E7DD');
+      bgGrad.addColorStop(1, '#F7EFE8');
+    }
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    const orb1 = ctx.createRadialGradient(140, 140, 20, 140, 140, 280);
+    orb1.addColorStop(0, isDark ? 'rgba(200, 140, 130, 0.28)' : 'rgba(235, 194, 184, 0.55)');
+    orb1.addColorStop(1, 'transparent');
+    ctx.fillStyle = orb1;
+    ctx.fillRect(0, 0, W, H);
+
+    const orb2 = ctx.createRadialGradient(580, 860, 20, 580, 860, 320);
+    orb2.addColorStop(0, isDark ? 'rgba(130, 108, 168, 0.24)' : 'rgba(220, 204, 184, 0.5)');
+    orb2.addColorStop(1, 'transparent');
+    ctx.fillStyle = orb2;
+    ctx.fillRect(0, 0, W, H);
+
+    const textMain = isDark ? '#F3EDE7' : '#352B24';
+    const textMuted = isDark ? '#B1A6A0' : '#78695E';
+    const primary = isDark ? '#D4A58E' : '#8C6D5B';
+    const cardFill = isDark ? 'rgba(38, 34, 46, 0.68)' : 'rgba(255, 253, 249, 0.72)';
+    const cardStroke = isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(255, 255, 255, 0.88)';
+    const rowFill = isDark ? 'rgba(255, 255, 255, 0.055)' : 'rgba(255, 255, 255, 0.58)';
+
+    // 主玻璃卡片
+    roundRectPath(ctx, 36, 36, W - 72, H - 72, 34);
+    ctx.fillStyle = cardFill;
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = cardStroke;
+    ctx.stroke();
+
+    // 标题区
+    const fontFamily = '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = primary;
+    ctx.font = `600 20px ${fontFamily}`;
+    ctx.fillText(`✦ ${data.spaceName} · 心情周报 ✦`, W / 2, 104);
+
+    ctx.fillStyle = textMain;
+    ctx.font = `700 38px ${fontFamily}`;
+    ctx.fillText(data.rangeLabel, W / 2, 160);
+
+    ctx.fillStyle = textMuted;
+    ctx.font = `400 20px ${fontFamily}`;
+    ctx.fillText(`已经在一起第 ${data.totalDays} 天`, W / 2, 198);
+
+    // 3 格概览统计
+    const statW = 194;
+    const statGap = 14;
+    const startX = (W - (statW * 3 + statGap * 2)) / 2;
+    const stats = [
+      { label: `${data.myName} 打卡`, value: `${data.myCount} / 7` },
+      { label: `${data.partnerName} 打卡`, value: `${data.partnerCount} / 7` },
+      { label: '本周主旋律', value: data.topMood.replace(/（.*）/, '') }
+    ];
+    stats.forEach((s, i) => {
+      const x = startX + i * (statW + statGap);
+      roundRectPath(ctx, x, 228, statW, 92, 20);
+      ctx.fillStyle = rowFill;
+      ctx.fill();
+      ctx.strokeStyle = cardStroke;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.fillStyle = primary;
+      ctx.font = `700 24px ${fontFamily}`;
+      ctx.fillText(truncateCanvasText(ctx, s.value, statW - 20), x + statW / 2, 270);
+
+      ctx.fillStyle = textMuted;
+      ctx.font = `400 16px ${fontFamily}`;
+      ctx.fillText(s.label, x + statW / 2, 300);
+    });
+
+    // 7 天双人心情明细行
+    ctx.textAlign = 'left';
+    let y = 348;
+    const rowH = 82;
+    const rowGap = 10;
+    data.rows.forEach((row) => {
+      roundRectPath(ctx, 64, y, W - 128, rowH, 18);
+      ctx.fillStyle = rowFill;
+      ctx.fill();
+      ctx.strokeStyle = cardStroke;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // 日期列
+      ctx.fillStyle = textMain;
+      ctx.font = `600 19px ${fontFamily}`;
+      ctx.fillText(row.weekday, 86, y + 36);
+      ctx.fillStyle = textMuted;
+      ctx.font = `400 16px ${fontFamily}`;
+      ctx.fillText(row.shortDate, 86, y + 60);
+
+      // 我
+      const mySummary = row.mine
+        ? `${row.mine.mood_emoji} ${row.mine.mood_label}${row.mine.note ? ' · ' + row.mine.note : ''}`
+        : '未打卡';
+      ctx.fillStyle = row.mine ? textMain : textMuted;
+      ctx.font = `500 17px ${fontFamily}`;
+      ctx.fillText(truncateCanvasText(ctx, `${data.myName}: ${mySummary}`, 235), 162, y + 48);
+
+      // TA
+      const pSummary = row.partner
+        ? `${row.partner.mood_emoji} ${row.partner.mood_label}${row.partner.note ? ' · ' + row.partner.note : ''}`
+        : '未打卡';
+      ctx.fillStyle = row.partner ? textMain : textMuted;
+      ctx.font = `500 17px ${fontFamily}`;
+      ctx.fillText(truncateCanvasText(ctx, `${data.partnerName}: ${pSummary}`, 235), 408, y + 48);
+
+      y += rowH + rowGap;
+    });
+
+    // 页脚
+    ctx.textAlign = 'center';
+    ctx.fillStyle = textMuted;
+    ctx.font = `400 16px ${fontFamily}`;
+    ctx.fillText('只属于我们两个人的安静角落 · mrche.bond', W / 2, H - 56);
+  }
+
+  function buildWeeklyReportText() {
+    const data = buildWeeklyReportData(state.reportWeekOffset);
+    const lines = [
+      `【${data.spaceName} · 心情周报】`,
+      `日期：${data.startIso} ~ ${data.endIso}`,
+      `在一起第 ${data.totalDays} 天`,
+      `${data.myName} 打卡 ${data.myCount}/7 天｜${data.partnerName} 打卡 ${data.partnerCount}/7 天`,
+      `本周主旋律：${data.topMood}`,
+      ''
+    ];
+    data.rows.forEach((row) => {
+      const mText = row.mine ? `${row.mine.mood_emoji}${row.mine.mood_label}${row.mine.note ? `(${row.mine.note})` : ''}` : '未打卡';
+      const pText = row.partner ? `${row.partner.mood_emoji}${row.partner.mood_label}${row.partner.note ? `(${row.partner.note})` : ''}` : '未打卡';
+      lines.push(`${row.weekday}(${row.shortDate})｜${data.myName}: ${mText}｜${data.partnerName}: ${pText}`);
+    });
+    return lines.join('\n');
+  }
+
   function renderMemories() {
     const list = $('memories-list');
     list.innerHTML = '';
@@ -1282,7 +1551,7 @@
         card.innerHTML = `
           <div class="draw-head">
             <div>
-              <span class="badge ${item.mode === 'spicy' ? 'badge-shared' : ''}">${item.mode === 'spicy' ? '微醺' : '甜系'} · ${escapeHtml(item.card_type)}</span>
+              <span class="badge ${item.mode === 'wild' ? 'badge-wild' : item.mode === 'spicy' ? 'badge-shared' : ''}">${item.mode === 'wild' ? '大胆' : item.mode === 'spicy' ? '微醺' : '甜系'} · ${escapeHtml(item.card_type)}</span>
               <span class="hint-text"> · ${escapeHtml(getNickname(item.drawer_id))}</span>
             </div>
             <span class="status-badge ${item.is_done ? 'status-approved' : 'status-pending'}">${item.is_done ? '已完成' : '进行中'}</span>
@@ -1490,7 +1759,10 @@
     });
 
     if (error) {
-      showToast('抽卡失败：' + error.message, 'error');
+      const msg = error.message?.includes('game_draws_mode_check')
+        ? '请先在 Supabase 运行 supabase_add_wild_mode.sql 开启「深夜大胆」模式'
+        : error.message;
+      showToast('抽卡失败：' + msg, 'error');
       return;
     }
     showToast(`抽到了一张${cardType}！`, 'success');
@@ -1660,6 +1932,44 @@
     };
     $('mood-today-btn')?.addEventListener('click', jumpToday);
     $('mood-back-today-btn')?.addEventListener('click', jumpToday);
+
+    $('open-weekly-report-btn')?.addEventListener('click', () => {
+      state.reportWeekOffset = 0;
+      $('weekly-report-modal').classList.remove('hidden');
+      renderWeeklyReportCanvas();
+    });
+
+    $('report-prev-week')?.addEventListener('click', () => {
+      state.reportWeekOffset -= 1;
+      renderWeeklyReportCanvas();
+    });
+
+    $('report-next-week')?.addEventListener('click', () => {
+      if (state.reportWeekOffset >= 0) return;
+      state.reportWeekOffset += 1;
+      renderWeeklyReportCanvas();
+    });
+
+    $('download-weekly-report-btn')?.addEventListener('click', () => {
+      const canvas = $('weekly-report-canvas');
+      if (!canvas) return;
+      const data = buildWeeklyReportData(state.reportWeekOffset);
+      const link = document.createElement('a');
+      link.download = `心情周报_${data.startIso}_${data.endIso}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      showToast('周报图片已保存！', 'success');
+    });
+
+    $('copy-weekly-report-btn')?.addEventListener('click', async () => {
+      const text = buildWeeklyReportText();
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('文字版周报已复制，快去发给对方吧', 'success');
+      } catch (_) {
+        showToast('当前浏览器不支持自动复制，请长按保存图片', 'info');
+      }
+    });
 
     document.querySelectorAll('[data-mood-filter]').forEach((btn) => {
       btn.addEventListener('click', () => {
