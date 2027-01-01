@@ -3805,3 +3805,657 @@ html[data-color-mode="dark"] .together-center .days-number {
     white-space: nowrap;
   }
 }
+
+/* === v11.0 DARK ROMANTIC DESIGN SYSTEM === */
+:root {
+  --font-sans: "Inter", "PingFang SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+  --dr-bg: #100D18;
+  --dr-card: #211A2B;
+  --dr-card-sub: #2B2234;
+  --dr-border: rgba(255, 255, 255, 0.08);
+  --dr-rose: #E99BAE;
+  --dr-rose-soft: rgba(233, 155, 174, 0.14);
+  --dr-gold: #E7C58D;
+  --dr-gold-soft: rgba(231, 197, 141, 0.14);
+  --dr-text: #F5EFF5;
+  --dr-text-sub: #A99EAF;
+  --dr-text-muted: #777080;
+}
+
+html, body {
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+}
+
+/* Override dark mode tokens with exact Dark Romantic palette */
+[data-color-mode="dark"] {
+  --bg: var(--dr-bg);
+  --bg-soft: #171222;
+  --surface: var(--dr-card);
+  --surface-strong: var(--dr-card-sub);
+  --card: var(--dr-card);
+  --card-2: var(--dr-card-sub);
+  --border: var(--dr-border);
+  --line: var(--dr-border);
+  --line-strong: rgba(255, 255, 255, 0.14);
+  --text: var(--dr-text);
+  --text-soft: var(--dr-text-sub);
+  --text-muted: var(--dr-text-muted);
+  --muted: var(--dr-text-sub);
+  --primary: var(--dr-rose);
+  --primary-hover: #F0AEBF;
+  --primary-soft: var(--dr-rose-soft);
+  --accent: var(--dr-gold);
+  --accent-soft: var(--dr-gold-soft);
+  --shadow: 0 10px 28px rgba(4, 2, 10, 0.42);
+  --shadow-sm: 0 4px 14px rgba(4, 2, 10, 0.28);
+}
+
+[data-color-mode="dark"] body {
+  background: radial-gradient(circle at 50% -8%, rgba(233, 155, 174, 0.08), transparent 46%),
+              radial-gradient(circle at 88% 12%, rgba(231, 197, 141, 0.05), transparent 40%),
+              var(--dr-bg) !important;
+  color: var(--dr-text) !important;
+}
+
+/* Disable heavy animated orbs on all devices (GPU safe) */
+body::before,
+body::after {
+  display: none !important;
+  animation: none !important;
+}
+
+/* Topbar refinement */
+.topbar {
+  padding-top: env(safe-area-inset-top, 0px);
+  border-bottom: 1px solid var(--border);
+}
+
+[data-color-mode="dark"] .topbar {
+  background: rgba(16, 13, 24, 0.94) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.topbar-inner {
+  max-width: 1040px;
+  min-height: 54px;
+  padding: 8px 16px;
+  gap: 10px;
+}
+
+.topbar-title {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.topbar-icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-strong);
+  color: var(--text-soft);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.topbar-icon-btn svg {
+  width: 17px;
+  height: 17px;
+}
+
+.topbar-icon-btn:hover {
+  color: var(--primary);
+  border-color: rgba(233, 155, 174, 0.35);
+}
+
+.topbar-icon-btn:active {
+  transform: scale(0.94);
+}
+
+[data-color-mode="dark"] .sync-pill {
+  background: rgba(231, 197, 141, 0.12);
+  border-color: rgba(231, 197, 141, 0.28);
+  color: var(--dr-gold);
+}
+
+/* Main content spacing & max width */
+.main-content {
+  max-width: 1040px;
+  padding: 14px 16px calc(92px + env(safe-area-inset-bottom, 0px));
+  margin: 0 auto;
+}
+
+/* Unified Dark Romantic card geometry */
+[data-color-mode="dark"] .card,
+[data-color-mode="dark"] .hero-card,
+[data-color-mode="dark"] .stat-tile,
+[data-color-mode="dark"] .next-anniversary-card,
+[data-color-mode="dark"] .login-card,
+[data-color-mode="dark"] .modal-card {
+  background: var(--dr-card) !important;
+  border: 1px solid var(--dr-border) !important;
+  box-shadow: var(--shadow-sm) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.card {
+  border-radius: 20px;
+  padding: 16px;
+  margin-bottom: 14px;
+}
+
+/* Hero Anniversary Card */
+.hero-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 22px;
+  padding: 20px 16px 18px;
+  margin-bottom: 14px;
+}
+
+[data-color-mode="dark"] .hero-card {
+  background: linear-gradient(155deg, #271E33 0%, #1D1628 58%, #1A1424 100%) !important;
+  border-color: rgba(231, 197, 141, 0.14) !important;
+}
+
+.hero-night-decor {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 190px;
+  max-width: 58%;
+  color: #E7C58D;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.hero-card > *:not(.hero-night-decor) {
+  position: relative;
+  z-index: 1;
+}
+
+[data-color-mode="dark"] .together-center {
+  background: rgba(16, 13, 24, 0.48) !important;
+  border: 1px solid rgba(231, 197, 141, 0.22) !important;
+  border-radius: 18px;
+  padding: 12px 14px;
+}
+
+.together-center .days-label {
+  font-size: 12px;
+  color: var(--text-soft);
+  letter-spacing: 0.04em;
+}
+
+.together-center .days-number {
+  font-size: clamp(34px, 9vw, 46px);
+  line-height: 1.08;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+[data-color-mode="dark"] .together-center .days-number {
+  color: var(--dr-gold) !important;
+}
+
+.together-center .days-unit {
+  font-size: 12px;
+  color: var(--text-soft);
+}
+
+[data-color-mode="dark"] .hero-dates span {
+  background: rgba(16, 13, 24, 0.42);
+  border: 1px solid var(--dr-border);
+  color: var(--dr-text-sub);
+  border-radius: 12px;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+
+[data-color-mode="dark"] .hero-dates strong {
+  color: var(--dr-text);
+  font-weight: 500;
+}
+
+[data-color-mode="dark"] .miss-poke-btn {
+  background: linear-gradient(135deg, rgba(233, 155, 174, 0.22), rgba(233, 155, 174, 0.12)) !important;
+  border: 1px solid rgba(233, 155, 174, 0.4) !important;
+  color: var(--dr-text) !important;
+}
+
+[data-color-mode="dark"] .miss-count-badge {
+  background: var(--dr-gold) !important;
+  color: #1A1424 !important;
+}
+
+/* Primary Buttons in Dark Romantic */
+[data-color-mode="dark"] .btn-primary {
+  background: var(--dr-rose) !important;
+  color: #191221 !important;
+  border: none !important;
+  font-weight: 600;
+  box-shadow: 0 4px 12px rgba(233, 155, 174, 0.22) !important;
+}
+
+[data-color-mode="dark"] .btn-primary:hover {
+  background: #F1AEBF !important;
+}
+
+[data-color-mode="dark"] .btn-secondary {
+  background: var(--dr-card-sub) !important;
+  color: var(--dr-text) !important;
+  border: 1px solid var(--dr-border) !important;
+}
+
+[data-color-mode="dark"] .btn-link {
+  color: var(--dr-rose) !important;
+}
+
+[data-color-mode="dark"] .btn-export-report {
+  background: var(--dr-gold-soft) !important;
+  color: var(--dr-gold) !important;
+  border: 1px solid rgba(231, 197, 141, 0.3) !important;
+}
+
+/* Side-by-side Weather & Greeting Row */
+.home-dual-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  margin-bottom: 14px;
+  align-items: stretch;
+}
+
+.home-dual-row > .card {
+  margin-bottom: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+  padding: 14px;
+  border-radius: 18px;
+}
+
+.home-dual-row .weather-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  flex: 1;
+}
+
+.home-dual-row .weather-head {
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+.home-dual-row .weather-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.home-dual-row .weather-head-actions {
+  gap: 8px;
+}
+
+.home-dual-row .weather-head-actions .btn-link {
+  font-size: 12px;
+}
+
+.greeting-card .greeting-box {
+  margin-top: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.greeting-card .greeting-head {
+  margin-bottom: 8px;
+}
+
+.greeting-card .greeting-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.greeting-card .greeting-text {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--text-soft);
+  word-break: break-word;
+}
+
+/* Stack dual row only on ultra-narrow 320px iPhone SE if too tight */
+@media (max-width: 340px) {
+  .home-dual-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Stats Strip Refinement */
+.home-stats-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.stat-tile {
+  border-radius: 16px;
+  padding: 12px 6px;
+  text-align: center;
+  min-width: 0;
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+
+.stat-tile:active {
+  transform: scale(0.97);
+}
+
+.stat-value {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+[data-color-mode="dark"] .stat-value {
+  color: var(--dr-text);
+}
+
+.stat-label {
+  font-size: 12px;
+  margin-top: 3px;
+}
+
+[data-color-mode="dark"] .stat-label {
+  color: var(--dr-text-sub);
+}
+
+/* Mood Calendar Dark Romantic polish */
+[data-color-mode="dark"] .mood-checkin-box,
+[data-color-mode="dark"] .mood-day-detail,
+[data-color-mode="dark"] .daily-qa-question,
+[data-color-mode="dark"] .daily-qa-answer-card {
+  background: var(--dr-card-sub) !important;
+  border-color: var(--dr-border) !important;
+}
+
+[data-color-mode="dark"] .mood-day.is-today {
+  border-color: var(--dr-rose) !important;
+  box-shadow: 0 0 0 1px rgba(233, 155, 174, 0.35) !important;
+}
+
+[data-color-mode="dark"] .mood-day.is-selected {
+  background: var(--dr-rose-soft) !important;
+  border-color: var(--dr-rose) !important;
+}
+
+[data-color-mode="dark"] .mood-stats-pill {
+  background: var(--dr-rose-soft) !important;
+  color: var(--dr-rose) !important;
+  border: 1px solid rgba(233, 155, 174, 0.25) !important;
+}
+
+/* Review banner card */
+[data-color-mode="dark"] .review-banner-card {
+  background: linear-gradient(135deg, #2B2234 0%, #211A2B 100%) !important;
+  border-color: rgba(233, 155, 174, 0.24) !important;
+}
+
+/* Recent Photo Memories: horizontal scroll preserving original aspect ratio */
+.recent-memories-card .recent-memories-grid {
+  display: flex !important;
+  flex-direction: row !important;
+  overflow-x: auto;
+  gap: 10px;
+  padding-bottom: 6px;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+}
+
+.recent-memories-card .recent-memories-grid::-webkit-scrollbar {
+  height: 4px;
+}
+
+.recent-memories-card .recent-memories-grid::-webkit-scrollbar-thumb {
+  background: rgba(233, 155, 174, 0.3);
+  border-radius: 999px;
+}
+
+.recent-memories-card .recent-memory-item {
+  flex: 0 0 156px;
+  scroll-snap-align: start;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--surface-strong);
+}
+
+.recent-memories-card .recent-memory-item img {
+  width: 100%;
+  height: auto;
+  max-height: 180px;
+  aspect-ratio: auto !important;
+  object-fit: contain !important;
+  background: #14101D;
+  display: block;
+}
+
+.recent-memories-card .recent-memory-item .meta {
+  padding: 8px 10px;
+  font-size: 12px;
+}
+
+/* Recent Diaries: clean list without nested card clutter */
+#home-recent-diaries {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+[data-color-mode="dark"] #home-recent-diaries .recent-item {
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 1px solid var(--dr-border) !important;
+  border-radius: 0 !important;
+  padding: 12px 2px !important;
+  box-shadow: none !important;
+}
+
+[data-color-mode="dark"] #home-recent-diaries .recent-item:last-child {
+  border-bottom: none !important;
+  padding-bottom: 2px !important;
+}
+
+/* Grouped sub-navigation bar */
+.group-subnav {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  overflow-x: auto;
+  margin-bottom: 14px;
+  padding-bottom: 2px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.group-subnav .pill {
+  flex: 0 0 auto;
+  padding: 7px 14px;
+  font-size: 13px;
+}
+
+[data-color-mode="dark"] .pill {
+  background: var(--dr-card-sub);
+  border-color: var(--dr-border);
+  color: var(--dr-text-sub);
+}
+
+[data-color-mode="dark"] .pill.active {
+  background: var(--dr-rose-soft) !important;
+  border-color: rgba(233, 155, 174, 0.48) !important;
+  color: var(--dr-rose) !important;
+}
+
+/* Mobile 5-item Bottom Nav (Dark Romantic) */
+.mobile-nav {
+  display: none;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 2px;
+  border-top: 1px solid var(--border);
+}
+
+[data-color-mode="dark"] .mobile-nav {
+  background: rgba(16, 13, 24, 0.96) !important;
+  border-top-color: rgba(255, 255, 255, 0.08) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.mobile-nav .nav-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 6px 2px;
+  border: none;
+  background: transparent;
+  color: var(--dr-text-muted);
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 500;
+  min-width: 0;
+  transition: transform 0.12s ease, color 0.15s ease;
+}
+
+.mobile-nav .nav-btn:active {
+  transform: scale(0.92);
+}
+
+.mobile-nav .nav-icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.mobile-nav .nav-label {
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+[data-color-mode="dark"] .mobile-nav .nav-btn {
+  color: var(--dr-text-muted) !important;
+  background: transparent !important;
+}
+
+[data-color-mode="dark"] .mobile-nav .nav-btn.active {
+  color: var(--dr-rose) !important;
+  background: transparent !important;
+}
+
+[data-color-mode="dark"] .desktop-nav .nav-btn {
+  color: var(--dr-text-sub);
+}
+
+[data-color-mode="dark"] .desktop-nav .nav-btn.active {
+  background: var(--dr-rose-soft) !important;
+  color: var(--dr-rose) !important;
+  border-color: rgba(233, 155, 174, 0.35) !important;
+}
+
+/* Inputs & Textareas in Dark Romantic */
+[data-color-mode="dark"] input,
+[data-color-mode="dark"] textarea,
+[data-color-mode="dark"] select {
+  background: #171222 !important;
+  border-color: var(--dr-border) !important;
+  color: var(--dr-text) !important;
+}
+
+[data-color-mode="dark"] input::placeholder,
+[data-color-mode="dark"] textarea::placeholder {
+  color: var(--dr-text-muted) !important;
+}
+
+[data-color-mode="dark"] input:focus,
+[data-color-mode="dark"] textarea:focus,
+[data-color-mode="dark"] select:focus {
+  border-color: rgba(233, 155, 174, 0.55) !important;
+  outline: none;
+}
+
+/* Ensure 1:1 circular buttons stay round */
+.icon-close,
+.btn-icon-round {
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  min-height: 34px !important;
+  padding: 0 !important;
+  border-radius: 999px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
+  line-height: 1 !important;
+}
+
+/* Responsive breakpoint: show bottom nav on mobile, desktop nav on >= 860px */
+@media (max-width: 859px) {
+  .desktop-nav {
+    display: none !important;
+  }
+  .mobile-nav {
+    display: grid !important;
+  }
+}
+
+/* Desktop 2-column polished layout (not stretched phone layout) */
+@media (min-width: 860px) {
+  .mobile-nav {
+    display: none !important;
+  }
+  .desktop-nav {
+    display: flex !important;
+    gap: 6px;
+  }
+  .main-content {
+    padding: 22px 24px 48px;
+  }
+  .home-recent-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: 16px;
+    align-items: start;
+  }
+  .home-dual-row {
+    gap: 16px;
+  }
+  .home-dual-row .weather-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

@@ -17,11 +17,21 @@
     : null;
 
   const BUCKET = cfg.STORAGE_BUCKET || 'couple-media';
-  const APP_VERSION = 'v10.3.1';
+  const APP_VERSION = 'v11.0';
   const ADMIN_USER_ID = 'e5bea047-5b09-48cd-b85e-f7527350ea12';
   let deferredInstallPrompt = null;
 
   const CHANGELOG_ITEMS = [
+    {
+      version: 'v11.0',
+      title: 'Dark Romantic 暗夜浪漫主义全面视觉升级',
+      notes: [
+        '全新深紫黑底色（#100D18）配玫瑰粉（#E99BAE）与香槟金（#E7C58D）强调色，默认开启暗夜浪漫主题',
+        '重塑首页信息层级：克制夜空星月主视觉、两地天气与今日问候并列卡、横向原比例回忆墙、简洁日记列表',
+        '底部导航精简为「首页 / 心情 / 数据 / 照片 / 我的」五项极简图标栏，完整保留全部 7 大功能模块与子切换',
+        '保持零构建原生架构与低核显性能保护，无大面积持续模糊动画'
+      ]
+    },
     {
       version: 'v10.3.1',
       title: 'iPhone SE 按钮对齐与周报海报间距修复',
@@ -443,7 +453,7 @@
     const isDark = document.documentElement.getAttribute('data-color-mode') === 'dark';
     const themeColorMap = { cream: '#F8F3EB', blush: '#FAF2F2', latte: '#F3ECE3' };
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', isDark ? '#111014' : (themeColorMap[theme] || '#F8F3EB'));
+    if (meta) meta.setAttribute('content', isDark ? '#100D18' : (themeColorMap[theme] || '#F8F3EB'));
   }
 
   function applyTheme(theme) {
@@ -2603,8 +2613,19 @@
   function switchTab(tabName) {
     const valid = ['home', 'memories', 'diaries', 'calendar', 'messages', 'games', 'settings'];
     const target = valid.includes(tabName) ? tabName : 'home';
+    const groupMap = {
+      home: 'home',
+      diaries: 'mood',
+      messages: 'mood',
+      calendar: 'data',
+      games: 'data',
+      memories: 'memories',
+      settings: 'settings'
+    };
+    const activeGroup = groupMap[target] || 'home';
     document.querySelectorAll('.nav-btn').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.tab === target);
+      const btnGroup = btn.dataset.navGroup || btn.dataset.tab;
+      btn.classList.toggle('active', btnGroup === activeGroup);
     });
     document.querySelectorAll('.tab-panel').forEach((panel) => {
       panel.classList.toggle('active', panel.id === `tab-${target}`);
@@ -2875,6 +2896,23 @@
     });
     document.querySelectorAll('[data-goto]').forEach((btn) => {
       btn.addEventListener('click', () => switchTab(btn.dataset.goto));
+    });
+
+    document.querySelectorAll('[data-jump-mood]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        switchTab('home');
+        requestAnimationFrame(() => {
+          const el = $('home-mood-section');
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      });
+    });
+
+    document.querySelectorAll('[data-open-annual-report]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const trigger = $('open-annual-report-btn');
+        if (trigger) trigger.click();
+      });
     });
 
     const colorToggle = $('color-mode-toggle');
@@ -3679,7 +3717,7 @@
   async function init() {
     let savedMode = 'light';
     try {
-      savedMode = localStorage.getItem('couple_color_mode') || 'light';
+      savedMode = localStorage.getItem('couple_color_mode') || 'dark';
     } catch (_) {}
     applyColorMode(savedMode);
     if ($('settings-version-badge')) $('settings-version-badge').textContent = APP_VERSION;
