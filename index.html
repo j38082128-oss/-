@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-title" content="我们俩" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <title>我们的两个人</title>
-  <link rel="stylesheet" href="styles.css?v=11.0" />
+  <link rel="stylesheet" href="styles.css?v=11.1" />
 </head>
 <body>
   <!-- 断网提示条 -->
@@ -67,21 +67,11 @@
     <header class="topbar">
       <div class="topbar-inner">
         <div class="topbar-title-wrap">
-          <h1 id="space-title" class="topbar-title">我们的两个人</h1>
-          <span id="sync-status" class="sync-pill">实时同步中</span>
-        </div>
-
-        <div class="topbar-actions">
-          <button id="color-mode-toggle" type="button" class="mode-toggle-btn" aria-label="切换深浅色模式" title="切换深浅色模式">
-            <span id="color-mode-icon" aria-hidden="true">☀️</span>
-            <span id="color-mode-text" class="mode-toggle-label">浅色</span>
-          </button>
-          <button type="button" class="topbar-icon-btn" data-goto="settings" aria-label="打开设置" title="设置">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="3" />
-              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c0 .66.26 1.3.73 1.77.47.47 1.11.73 1.77.73H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-            </svg>
-          </button>
+          <h1 id="space-title" class="topbar-title">奇奇怪怪小网站</h1>
+          <div class="topbar-status-row">
+            <span class="status-dot-item"><i class="dot-rose" aria-hidden="true"></i><span id="sync-status" class="sync-pill-text">同步中</span></span>
+            <span class="status-dot-item"><i class="dot-green" aria-hidden="true"></i><span>在线</span></span>
+          </div>
         </div>
 
         <!-- 桌面端导航 -->
@@ -92,6 +82,27 @@
           <button class="nav-btn" data-tab="memories" data-nav-group="memories">照片</button>
           <button class="nav-btn" data-tab="settings" data-nav-group="settings">我的</button>
         </nav>
+
+        <div class="topbar-actions">
+          <button type="button" class="topbar-avatars-btn" data-goto="settings" aria-label="打开我的与资料" title="我的与资料">
+            <span id="topbar-avatar-me" class="mini-avatar"></span>
+            <span id="topbar-avatar-partner" class="mini-avatar mini-avatar-overlap"></span>
+          </button>
+          <button id="color-mode-toggle" type="button" class="topbar-icon-btn sr-only-mobile" aria-label="切换深浅色模式" title="切换深浅色模式">
+            <span id="color-mode-icon" aria-hidden="true">☀️</span>
+            <span id="color-mode-text" class="sr-only">浅色</span>
+          </button>
+          <button type="button" class="topbar-icon-btn" data-goto="settings" aria-label="打开设置" title="设置">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="4" y1="6" x2="20" y2="6" />
+              <circle cx="9" cy="6" r="2" fill="var(--dr-bg, #100D18)" />
+              <line x1="4" y1="12" x2="20" y2="12" />
+              <circle cx="15" cy="12" r="2" fill="var(--dr-bg, #100D18)" />
+              <line x1="4" y1="18" x2="20" y2="18" />
+              <circle cx="10" cy="18" r="2" fill="var(--dr-bg, #100D18)" />
+            </svg>
+          </button>
+        </div>
       </div>
     </header>
 
@@ -99,105 +110,155 @@
     <main class="main-content">
       <!-- 1. 首页 -->
       <section id="tab-home" class="tab-panel active">
-        <div class="hero-card">
+        <div class="hero-card dr-hero">
           <div class="hero-night-decor" aria-hidden="true">
-            <svg viewBox="0 0 180 90" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M142 18c-8.8 1.6-15.5 9.3-15.5 18.6 0 10.4 8.5 18.9 18.9 18.9 5.5 0 10.4-2.3 13.8-6-2.5 8.1-10.1 14-19 14-11 0-19.9-8.9-19.9-19.9 0-10.2 7.6-18.6 17.5-19.8 1.5-.2 2.9-.2 4.2.2z" fill="currentColor" opacity="0.22"/>
-              <circle cx="34" cy="22" r="1.4" fill="currentColor" opacity="0.28"/>
-              <circle cx="62" cy="14" r="1" fill="currentColor" opacity="0.20"/>
-              <circle cx="96" cy="26" r="1.2" fill="currentColor" opacity="0.18"/>
-              <circle cx="118" cy="16" r="0.9" fill="currentColor" opacity="0.24"/>
-              <circle cx="164" cy="30" r="1.3" fill="currentColor" opacity="0.22"/>
-              <circle cx="24" cy="54" r="1" fill="currentColor" opacity="0.16"/>
-              <circle cx="152" cy="70" r="1.1" fill="currentColor" opacity="0.18"/>
-              <path d="M48 34l1.1 3.1 3.1 1.1-3.1 1.1L48 42.4l-1.1-3.1-3.1-1.1 3.1-1.1L48 34z" fill="currentColor" opacity="0.20"/>
+            <svg viewBox="0 0 360 190" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+              <!-- Crescent moon on left -->
+              <path d="M58 34c-11.5 1.8-20.3 11.7-20.3 23.7 0 13.3 10.8 24.1 24.1 24.1 6.7 0 12.8-2.8 17.2-7.2-3.4 9.2-12.3 15.8-22.8 15.8-13.5 0-24.4-10.9-24.4-24.4 0-12.6 9.5-23 21.8-24.3 1.5-.1 3 .0 4.4.3z" fill="#E7C58D" opacity="0.55"/>
+              <!-- Scattered champagne stars -->
+              <path d="M312 36l2 5.6 5.6 2-5.6 2-2 5.6-2-5.6-5.6-2 5.6-2 2-5.6z" fill="#E7C58D" opacity="0.55"/>
+              <path d="M98 28l1.2 3.2 3.2 1.2-3.2 1.2L98 36.8l-1.2-3.2-3.2-1.2 3.2-1.2L98 28z" fill="#E7C58D" opacity="0.38"/>
+              <path d="M268 88l1.1 2.9 2.9 1.1-2.9 1.1-1.1 2.9-1.1-2.9-2.9-1.1 2.9-1.1 1.1-2.9z" fill="#E7C58D" opacity="0.32"/>
+              <circle cx="88" cy="112" r="1.3" fill="#E7C58D" opacity="0.32"/>
+              <circle cx="118" cy="64" r="1.1" fill="#E7C58D" opacity="0.28"/>
+              <circle cx="244" cy="28" r="1.4" fill="#E7C58D" opacity="0.32"/>
+              <circle cx="292" cy="116" r="1.2" fill="#E7C58D" opacity="0.26"/>
+              <circle cx="332" cy="78" r="1" fill="#E7C58D" opacity="0.24"/>
+              <circle cx="44" cy="138" r="1" fill="#E7C58D" opacity="0.22"/>
+              <circle cx="220" cy="154" r="1.1" fill="#E7C58D" opacity="0.2"/>
+              <circle cx="142" cy="148" r="0.9" fill="#E7C58D" opacity="0.2"/>
             </svg>
           </div>
-          <div class="couple-avatars">
-            <div class="partner-pill">
-              <div id="home-avatar-me" class="avatar avatar-lg"></div>
-              <span id="home-name-me" class="partner-name">我</span>
-              <button id="home-status-me" type="button" class="status-bubble status-bubble-me" title="点击切换此刻状态">设置状态</button>
-            </div>
-            <div class="together-center">
-              <div class="days-label">已经在一起</div>
-              <div id="home-days-count" class="days-number">0</div>
-              <div class="days-unit">天</div>
-            </div>
-            <div class="partner-pill">
-              <div id="home-avatar-partner" class="avatar avatar-lg"></div>
-              <span id="home-name-partner" class="partner-name">伴侣</span>
-              <span id="home-status-partner" class="status-bubble status-bubble-partner hidden"></span>
+
+          <div class="dr-hero-days-row">
+            <span class="dr-hero-prefix">相伴</span>
+            <span id="home-days-count" class="dr-hero-number">0</span>
+            <span class="dr-hero-unit">天</span>
+          </div>
+
+          <div class="dr-hero-date-line">
+            <span id="home-start-date">-</span>
+            <span class="sr-only" id="home-today-date">-</span>
+          </div>
+
+          <div id="home-pinned-countdowns" class="home-pinned-countdowns dr-hero-countdowns"></div>
+
+          <div class="dr-hero-partners">
+            <button id="home-status-me" type="button" class="dr-partner-chip" title="点击切换此刻状态">
+              <span id="home-avatar-me" class="avatar avatar-xs"></span>
+              <span id="home-name-me" class="dr-partner-name">我</span>
+              <span id="home-status-me-text" class="dr-partner-status-dot"></span>
+            </button>
+            <div class="dr-partner-chip dr-partner-chip-static">
+              <span id="home-avatar-partner" class="avatar avatar-xs"></span>
+              <span id="home-name-partner" class="dr-partner-name">伴侣</span>
+              <span id="home-status-partner" class="dr-partner-status hidden"></span>
             </div>
           </div>
 
-          <div class="hero-dates">
-            <span>相恋开始：<strong id="home-start-date">-</strong></span>
-            <span>今天：<strong id="home-today-date">-</strong></span>
-          </div>
-
-          <div id="home-pinned-countdowns" class="home-pinned-countdowns"></div>
-
-          <div class="miss-poke-bar">
-            <button id="miss-poke-btn" type="button" class="miss-poke-btn">
-              <span class="miss-heart" aria-hidden="true">💓</span>
+          <div class="dr-hero-miss-row">
+            <button id="miss-poke-btn" type="button" class="miss-poke-btn dr-miss-btn">
+              <span class="miss-heart" aria-hidden="true">♡</span>
               <span>我想你了</span>
               <span id="miss-today-badge" class="miss-count-badge">今日 0</span>
             </button>
-            <span id="miss-total-hint" class="miss-total-hint">累计想念 0 次</span>
+            <span id="miss-total-hint" class="miss-total-hint sr-only">累计想念 0 次</span>
           </div>
         </div>
 
         <!-- 首页：两地天气与今日问候并列卡片 -->
         <div class="home-dual-row">
-          <section id="home-weather-section" class="card weather-card">
-          <div class="weather-head">
-            <span class="weather-title">两地天气</span>
-            <div class="weather-head-actions">
-              <button id="edit-city-btn" type="button" class="btn-link">设置城市</button>
-              <button id="refresh-weather-btn" type="button" class="btn-link">刷新</button>
-            </div>
-          </div>
-          <div id="home-weather-grid" class="weather-grid"></div>
-          <div id="home-weather-tip" class="weather-tip hidden"></div>
-        </section>
-
-          <section class="card greeting-card">
-            <div class="greeting-box">
-            <div class="greeting-head">
-              <span class="greeting-label">今日问候</span>
-              <button id="edit-greeting-btn" type="button" class="btn-link">修改</button>
-            </div>
-            <p id="home-greeting-text" class="greeting-text">今天也要一起好好生活呀</p>
-            <form id="greeting-form" class="greeting-form hidden">
-              <div id="greeting-presets" class="greeting-presets" aria-label="快捷问候选项"></div>
-              <input id="greeting-input" type="text" maxlength="120" required placeholder="点上方预设，或自己写一句给彼此的话..." />
-              <div class="greeting-actions">
-                <button type="submit" class="btn btn-primary btn-sm">保存</button>
-                <button id="cancel-greeting-btn" type="button" class="btn btn-ghost btn-sm">取消</button>
+          <section id="home-weather-section" class="card weather-card dr-dual-card">
+            <div class="dr-dual-head">
+              <div>
+                <h2 class="dr-dual-title">双城天气</h2>
+                <span class="dr-dual-sub">Weather</span>
               </div>
-            </form>
-          </div>
+              <div class="dr-dual-actions">
+                <button id="edit-city-btn" type="button" class="dr-mini-link" title="设置城市">设置</button>
+                <button id="refresh-weather-btn" type="button" class="dr-mini-link" title="刷新天气">↻</button>
+              </div>
+            </div>
+            <div id="home-weather-grid" class="weather-grid dr-weather-pair"></div>
+            <div id="home-weather-tip" class="weather-tip hidden"></div>
+          </section>
+
+          <section class="card greeting-card dr-dual-card">
+            <div class="greeting-box">
+              <div class="dr-dual-head">
+                <div>
+                  <h2 class="dr-dual-title">今日寄语</h2>
+                  <span class="dr-dual-sub">Greeting &amp; Plan</span>
+                </div>
+                <button id="edit-greeting-btn" type="button" class="dr-mini-link">修改</button>
+              </div>
+              <p id="home-greeting-text" class="greeting-text dr-greeting-quote">今天也要一起好好生活呀</p>
+              <form id="greeting-form" class="greeting-form hidden">
+                <div id="greeting-presets" class="greeting-presets" aria-label="快捷问候选项"></div>
+                <input id="greeting-input" type="text" maxlength="120" required placeholder="写一句给彼此的话..." />
+                <div class="greeting-actions">
+                  <button type="submit" class="btn btn-primary btn-sm">保存</button>
+                  <button id="cancel-greeting-btn" type="button" class="btn btn-ghost btn-sm">取消</button>
+                </div>
+              </form>
+              <div class="dr-greeting-foot" id="dr-greeting-foot-meta">隔着屏幕也要好好照顾自己</div>
+            </div>
           </section>
         </div>
 
         <!-- 首页数据概览条 -->
-        <div class="home-stats-strip" aria-label="空间概览">
-          <button type="button" class="stat-tile" data-goto="memories">
-            <span class="stat-value" id="stat-memories-count">0</span>
-            <span class="stat-label">珍藏回忆</span>
+        <div class="home-stats-strip dr-stats-grid" aria-label="空间概览">
+          <button type="button" class="stat-tile dr-stat-card" data-goto="memories">
+            <span class="dr-stat-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                <path d="M3 3v5h5" />
+                <path d="M12 7v5l3 2" />
+              </svg>
+            </span>
+            <span class="dr-stat-body">
+              <span class="stat-value" id="stat-memories-count">0</span>
+              <span class="stat-label">回忆</span>
+            </span>
           </button>
-          <button type="button" class="stat-tile" data-goto="diaries">
-            <span class="stat-value" id="stat-diaries-count">0</span>
-            <span class="stat-label">双人日记</span>
+          <button type="button" class="stat-tile dr-stat-card" data-goto="diaries">
+            <span class="dr-stat-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+              </svg>
+            </span>
+            <span class="dr-stat-body">
+              <span class="stat-value" id="stat-diaries-count">0</span>
+              <span class="stat-label">日记</span>
+            </span>
           </button>
-          <button type="button" class="stat-tile" id="stat-moods-btn">
-            <span class="stat-value" id="stat-moods-count">0</span>
-            <span class="stat-label">本月心情</span>
+          <button type="button" class="stat-tile dr-stat-card" id="stat-moods-btn">
+            <span class="dr-stat-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="18" rx="3" />
+                <line x1="16" y1="2" x2="16" y2="6" />
+                <line x1="8" y1="2" x2="8" y2="6" />
+                <line x1="3" y1="10" x2="21" y2="10" />
+                <path d="M9 15l2 2 4-4" />
+              </svg>
+            </span>
+            <span class="dr-stat-body">
+              <span class="stat-value" id="stat-moods-count">0</span>
+              <span class="stat-label">本月打卡</span>
+            </span>
           </button>
-          <button type="button" class="stat-tile" data-goto="games">
-            <span class="stat-value" id="stat-requests-count">0</span>
-            <span class="stat-label">待回应申请</span>
+          <button type="button" class="stat-tile dr-stat-card" id="stat-miss-btn" data-trigger-miss="true">
+            <span class="dr-stat-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+              </svg>
+            </span>
+            <span class="dr-stat-body">
+              <span class="stat-value" id="stat-miss-count">0</span>
+              <span class="stat-label">想念</span>
+            </span>
+            <span id="stat-requests-count" class="sr-only">0</span>
           </button>
         </div>
 
@@ -214,7 +275,7 @@
         <section id="home-mood-section" class="card mood-card">
           <div class="section-head mood-section-head">
             <div>
-              <h2>心情日记</h2>
+              <h2>心情日历 <span class="dr-head-en">· Mood Diary</span></h2>
               <p class="panel-desc">每天打个卡，把彼此的小情绪放进日历里</p>
             </div>
             <div class="mood-head-actions">
@@ -596,7 +657,7 @@
             <h3>关于与版本</h3>
             <div class="version-meta-row">
               <span class="hint-text">当前版本</span>
-              <span id="settings-version-badge" class="version-badge">v11.0</span>
+              <span id="settings-version-badge" class="version-badge">v11.1</span>
             </div>
             <p class="hint-text">添加到手机主屏幕后，可像原生 App 一样全屏打开。</p>
             <div class="about-actions">
@@ -609,44 +670,48 @@
       <footer class="site-footer">
         <span id="footer-space-name">奇奇怪怪小网站</span>
         <span aria-hidden="true">·</span>
-        <button id="footer-version-btn" type="button" class="footer-version-btn">v11.0 · 更新日志</button>
+        <button id="footer-version-btn" type="button" class="footer-version-btn">v11.1 · 更新日志</button>
       </footer>
     </main>
 
     <!-- 手机端底部导航 -->
-    <nav class="mobile-nav" aria-label="移动端主导航">
+    <nav class="mobile-nav dr-bottom-nav" aria-label="移动端主导航">
       <button class="nav-btn active" data-tab="home" data-nav-group="home">
-        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M3 10.5L12 3l9 7.5" />
-          <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5" />
+        <span class="nav-indicator" aria-hidden="true"></span>
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 3.2L3 10.6v9.6a1 1 0 0 0 1 1h5.5v-6h5v6H20a1 1 0 0 0 1-1v-9.6L12 3.2z" />
         </svg>
         <span class="nav-label">首页</span>
       </button>
       <button class="nav-btn" data-tab="diaries" data-nav-group="mood">
-        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.6 6.6 0 0 0 9.8 9.8z" />
+        <span class="nav-indicator" aria-hidden="true"></span>
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
         </svg>
         <span class="nav-label">心情</span>
       </button>
       <button class="nav-btn" data-tab="calendar" data-nav-group="data">
-        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M4 19h16" />
-          <path d="M7 15v-4" />
-          <path d="M12 15V7" />
-          <path d="M17 15v-6" />
+        <span class="nav-indicator" aria-hidden="true"></span>
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 20h16" />
+          <path d="M7 16v-5" />
+          <path d="M12 16V6" />
+          <path d="M17 16v-8" />
         </svg>
         <span class="nav-label">数据</span>
       </button>
       <button class="nav-btn" data-tab="memories" data-nav-group="memories">
-        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="3" y="4" width="18" height="16" rx="3" />
-          <circle cx="9" cy="10" r="1.5" />
-          <path d="M21 16l-5-5-6 6-2.5-2.5L3 19" />
+        <span class="nav-indicator" aria-hidden="true"></span>
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="16" rx="2.5" />
+          <circle cx="8.5" cy="9.5" r="1.5" />
+          <path d="M21 16l-4.5-4.5L11 17l-2.5-2.5L3 19" />
         </svg>
         <span class="nav-label">照片</span>
       </button>
       <button class="nav-btn" data-tab="settings" data-nav-group="settings">
-        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <span class="nav-indicator" aria-hidden="true"></span>
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="12" cy="8" r="4" />
           <path d="M4 20c1.6-3.8 4.8-5.5 8-5.5s6.4 1.7 8 5.5" />
         </svg>
@@ -898,6 +963,6 @@
 
   <script src="supabase.min.js"></script>
   <script src="config.js?v=10.0"></script>
-  <script src="app.js?v=11.0"></script>
+  <script src="app.js?v=11.1"></script>
 </body>
 </html>

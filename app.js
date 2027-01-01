@@ -17,11 +17,21 @@
     : null;
 
   const BUCKET = cfg.STORAGE_BUCKET || 'couple-media';
-  const APP_VERSION = 'v11.0';
+  const APP_VERSION = 'v11.1';
   const ADMIN_USER_ID = 'e5bea047-5b09-48cd-b85e-f7527350ea12';
   let deferredInstallPrompt = null;
 
   const CHANGELOG_ITEMS = [
+    {
+      version: 'v11.1',
+      title: '严格对齐 Dark Romantic 效果图排版与间距',
+      notes: [
+        '重构顶栏：双行标题 + 在线状态点 + 右侧重叠双人头像与精简设置图标',
+        '重构主视觉卡片：左侧弯月星点、居中横向「相伴 321 天」、简洁倒计时胶囊与双人城市/昵称条',
+        '重构双城天气（左右温度 + 斜线分隔）、今日寄语卡片与 2×2 横向统计卡（回忆/日记/本月打卡/想念）',
+        '底部导航栏增加当前项玫瑰粉顶部指示线，精准调整间距不挤不散'
+      ]
+    },
     {
       version: 'v11.0',
       title: 'Dark Romantic 暗夜浪漫主义全面视觉升级',
@@ -968,14 +978,16 @@
 
     renderAvatarElement($('home-avatar-me'), myProfile, '我');
     renderAvatarElement($('home-avatar-partner'), partnerProfile, '伴');
-    $('home-name-me').textContent = myProfile?.nickname || '我';
-    $('home-name-partner').textContent = partnerProfile?.nickname || '等待伴侣加入';
+    if ($('topbar-avatar-me')) renderAvatarElement($('topbar-avatar-me'), myProfile, '我');
+    if ($('topbar-avatar-partner')) renderAvatarElement($('topbar-avatar-partner'), partnerProfile, '伴');
+    const myCityShort = (myProfile?.city_name || '').trim();
+    const partnerCityShort = (partnerProfile?.city_name || '').trim();
+    $('home-name-me').textContent = myCityShort || myProfile?.nickname || '我';
+    $('home-name-partner').textContent = partnerCityShort || partnerProfile?.nickname || 'TA';
 
-    const myStatusBtn = $('home-status-me');
-    if (myStatusBtn) {
-      myStatusBtn.textContent = myProfile?.status_text
-        ? `${myProfile.status_emoji || '💭'} ${myProfile.status_text}`
-        : '+ 设置状态';
+    const myStatusDot = $('home-status-me-text');
+    if (myStatusDot) {
+      myStatusDot.textContent = myProfile?.status_text ? (myProfile.status_emoji || '💭') : '';
     }
     const partnerStatusEl = $('home-status-partner');
     if (partnerStatusEl) {
@@ -991,7 +1003,7 @@
     const diff = daysBetween(state.couple.start_date, todayStr);
     const totalDays = diff >= 0 ? diff + 1 : 0;
     $('home-days-count').textContent = totalDays;
-    $('home-start-date').textContent = formatChineseDate(state.couple.start_date);
+    $('home-start-date').textContent = state.couple.start_date;
     $('home-today-date').textContent = formatChineseDate(todayStr);
     $('home-greeting-text').textContent = state.couple.daily_greeting || '今天也要一起好好生活呀';
 
@@ -1025,8 +1037,8 @@
           const pill = document.createElement('button');
           pill.type = 'button';
           pill.className = 'pinned-countdown-pill';
-          const prefix = item.is_pinned ? '📌 ' : '📅 ';
-          pill.innerHTML = `<span>${prefix}${escapeHtml(item.title)}</span><strong>${dayText}</strong>`;
+          const cleanLeft = left > 0 ? `${left}天` : dayText;
+          pill.innerHTML = left > 0 ? `<span>距${escapeHtml(item.title)} ${cleanLeft}</span>` : `<span>${escapeHtml(item.title)} ${cleanLeft}</span>`;
           pill.addEventListener('click', () => switchTab('calendar'));
           pinnedWrap.appendChild(pill);
         });
@@ -1042,6 +1054,7 @@
     if ($('stat-diaries-count')) $('stat-diaries-count').textContent = state.diaries.length;
     if ($('stat-moods-count')) $('stat-moods-count').textContent = myMonthMoods.size;
     if ($('stat-requests-count')) $('stat-requests-count').textContent = pendingReqCount;
+    if ($('stat-miss-count')) $('stat-miss-count').textContent = state.missPokes ? state.missPokes.length : 0;
 
     renderHomeWeather();
     renderHomeMiss();
@@ -2023,15 +2036,9 @@
       `;
     } else {
       tile.innerHTML = `
-        <div class="weather-tile-top">
-          <span class="weather-who">${escapeHtml(whoLabel)}</span>
-          <span class="weather-city">${escapeHtml(wx.city)}</span>
-        </div>
-        <div class="weather-main">
-          <span class="weather-temp">${wx.temp}°</span>
-          <span class="weather-icon">${wx.icon}</span>
-        </div>
-        <div class="weather-meta">${escapeHtml(wx.label)} · 湿度 ${wx.humidity}%</div>
+        <span class="weather-icon dr-wx-icon" aria-hidden="true">${wx.icon}</span>
+        <span class="weather-temp dr-wx-temp">${wx.temp}°C</span>
+        <span class="weather-city dr-wx-city">${escapeHtml(wx.city)}</span>
       `;
     }
     if (isMine) {
@@ -2060,7 +2067,7 @@
     const myCity = (myProfile?.city_name || '').trim();
     const partnerCity = (partnerProfile?.city_name || '').trim();
     const weatherKey = `${myName}|${myCity}|${partnerName}|${partnerCity}`;
-    if (!forceRefresh && state.lastWeatherKey === weatherKey && grid.children.length === 2) {
+    if (!forceRefresh && state.lastWeatherKey === weatherKey && grid.children.length === 3) {
       return;
     }
     state.lastWeatherKey = weatherKey;
@@ -2069,7 +2076,12 @@
     const partnerCached = partnerCity ? readCachedWeatherEntry(partnerCity)?.data || null : null;
 
     grid.innerHTML = '';
-    grid.appendChild(renderWeatherTile(`${myName}（我）`, myCity, myCached, true));
+    grid.appendChild(renderWeatherTile(myName, myCity, myCached, true));
+    const csep = document.createElement('span');
+    csep.className = 'dr-wx-divider';
+    csep.setAttribute('aria-hidden', 'true');
+    csep.textContent = '/';
+    grid.appendChild(csep);
     grid.appendChild(renderWeatherTile(partnerName, partnerCity, partnerCached, false));
 
     if (!myCity && !partnerCity) {
@@ -2083,7 +2095,12 @@
     ]);
 
     grid.innerHTML = '';
-    grid.appendChild(renderWeatherTile(`${myName}（我）`, myCity, myWx, true));
+    grid.appendChild(renderWeatherTile(myName, myCity, myWx, true));
+    const sep = document.createElement('span');
+    sep.className = 'dr-wx-divider';
+    sep.setAttribute('aria-hidden', 'true');
+    sep.textContent = '/';
+    grid.appendChild(sep);
     grid.appendChild(renderWeatherTile(partnerName, partnerCity, partnerWx, false));
 
     if (!tipEl) return;
@@ -2905,6 +2922,13 @@
           const el = $('home-mood-section');
           if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
         });
+      });
+    });
+
+    document.querySelectorAll('[data-trigger-miss]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const pokeBtn = $('miss-poke-btn');
+        if (pokeBtn) pokeBtn.click();
       });
     });
 

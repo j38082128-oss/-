@@ -3810,6 +3810,7 @@ html[data-color-mode="dark"] .together-center .days-number {
 :root {
   --font-sans: "Inter", "PingFang SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
   --dr-bg: #100D18;
+  --dr-nav: #191422;
   --dr-card: #211A2B;
   --dr-card-sub: #2B2234;
   --dr-border: rgba(255, 255, 255, 0.08);
@@ -3817,6 +3818,7 @@ html[data-color-mode="dark"] .together-center .days-number {
   --dr-rose-soft: rgba(233, 155, 174, 0.14);
   --dr-gold: #E7C58D;
   --dr-gold-soft: rgba(231, 197, 141, 0.14);
+  --dr-green: #4ADE80;
   --dr-text: #F5EFF5;
   --dr-text-sub: #A99EAF;
   --dr-text-muted: #777080;
@@ -3825,9 +3827,9 @@ html[data-color-mode="dark"] .together-center .days-number {
 html, body {
   font-family: var(--font-sans);
   overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
 }
 
-/* Override dark mode tokens with exact Dark Romantic palette */
 [data-color-mode="dark"] {
   --bg: var(--dr-bg);
   --bg-soft: #171222;
@@ -3847,214 +3849,623 @@ html, body {
   --primary-soft: var(--dr-rose-soft);
   --accent: var(--dr-gold);
   --accent-soft: var(--dr-gold-soft);
-  --shadow: 0 10px 28px rgba(4, 2, 10, 0.42);
-  --shadow-sm: 0 4px 14px rgba(4, 2, 10, 0.28);
+  --shadow: 0 10px 26px rgba(4, 2, 10, 0.36);
+  --shadow-sm: 0 4px 12px rgba(4, 2, 10, 0.22);
 }
 
 [data-color-mode="dark"] body {
-  background: radial-gradient(circle at 50% -8%, rgba(233, 155, 174, 0.08), transparent 46%),
-              radial-gradient(circle at 88% 12%, rgba(231, 197, 141, 0.05), transparent 40%),
-              var(--dr-bg) !important;
+  background: var(--dr-bg) !important;
   color: var(--dr-text) !important;
 }
 
-/* Disable heavy animated orbs on all devices (GPU safe) */
 body::before,
 body::after {
   display: none !important;
   animation: none !important;
 }
 
-/* Topbar refinement */
+/* ---- Topbar (strict mockup rhythm) ---- */
 .topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
   padding-top: env(safe-area-inset-top, 0px);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 [data-color-mode="dark"] .topbar {
-  background: rgba(16, 13, 24, 0.94) !important;
+  background: rgba(16, 13, 24, 0.96) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
 
 .topbar-inner {
-  max-width: 1040px;
-  min-height: 54px;
-  padding: 8px 16px;
+  max-width: 1020px;
+  min-height: 58px;
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 10px;
 }
 
+.topbar-title-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+
 .topbar-title {
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 600;
   letter-spacing: 0.01em;
+  line-height: 1.2;
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.topbar-status-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  color: var(--dr-text-sub);
+  line-height: 1.2;
+}
+
+.status-dot-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.dot-rose {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--dr-rose);
+  display: inline-block;
+}
+
+.dot-green {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--dr-green);
+  display: inline-block;
+}
+
+.sync-pill-text {
+  color: var(--dr-text-sub);
 }
 
 .topbar-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   flex-shrink: 0;
+}
+
+.topbar-avatars-btn {
+  display: inline-flex;
+  align-items: center;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.mini-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid var(--dr-bg);
+  background: var(--dr-card-sub);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--dr-text);
+  flex-shrink: 0;
+}
+
+.mini-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mini-avatar-overlap {
+  margin-left: -9px;
 }
 
 .topbar-icon-btn {
   width: 34px;
   height: 34px;
   border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--surface-strong);
-  color: var(--text-soft);
+  border: none;
+  background: transparent;
+  color: var(--dr-text-sub);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: transform 0.16s ease, color 0.16s ease, border-color 0.16s ease;
   padding: 0;
   flex-shrink: 0;
+  transition: color 0.15s ease, transform 0.12s ease;
 }
 
 .topbar-icon-btn svg {
-  width: 17px;
-  height: 17px;
-}
-
-.topbar-icon-btn:hover {
-  color: var(--primary);
-  border-color: rgba(233, 155, 174, 0.35);
+  width: 21px;
+  height: 21px;
 }
 
 .topbar-icon-btn:active {
-  transform: scale(0.94);
+  transform: scale(0.92);
 }
 
-[data-color-mode="dark"] .sync-pill {
-  background: rgba(231, 197, 141, 0.12);
-  border-color: rgba(231, 197, 141, 0.28);
-  color: var(--dr-gold);
+@media (max-width: 859px) {
+  .sr-only-mobile {
+    display: none !important;
+  }
 }
 
-/* Main content spacing & max width */
+/* ---- Main Content ---- */
 .main-content {
-  max-width: 1040px;
-  padding: 14px 16px calc(92px + env(safe-area-inset-bottom, 0px));
+  max-width: 1020px;
+  padding: 14px 16px calc(86px + env(safe-area-inset-bottom, 0px));
   margin: 0 auto;
 }
 
-/* Unified Dark Romantic card geometry */
 [data-color-mode="dark"] .card,
-[data-color-mode="dark"] .hero-card,
 [data-color-mode="dark"] .stat-tile,
 [data-color-mode="dark"] .next-anniversary-card,
 [data-color-mode="dark"] .login-card,
 [data-color-mode="dark"] .modal-card {
   background: var(--dr-card) !important;
   border: 1px solid var(--dr-border) !important;
-  box-shadow: var(--shadow-sm) !important;
+  box-shadow: none !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
 
 .card {
-  border-radius: 20px;
+  border-radius: 18px;
   padding: 16px;
   margin-bottom: 14px;
 }
 
-/* Hero Anniversary Card */
-.hero-card {
+/* ---- Hero Anniversary Card (strict mockup layout) ---- */
+.dr-hero {
   position: relative;
   overflow: hidden;
-  border-radius: 22px;
-  padding: 20px 16px 18px;
+  border-radius: 20px;
+  padding: 22px 16px 16px !important;
   margin-bottom: 14px;
-}
-
-[data-color-mode="dark"] .hero-card {
-  background: linear-gradient(155deg, #271E33 0%, #1D1628 58%, #1A1424 100%) !important;
-  border-color: rgba(231, 197, 141, 0.14) !important;
+  text-align: center;
+  background: linear-gradient(155deg, #281F36 0%, #1C1527 65%, #181222 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  box-shadow: none !important;
 }
 
 .hero-night-decor {
   position: absolute;
-  top: 0;
-  right: 0;
-  width: 190px;
-  max-width: 58%;
-  color: #E7C58D;
+  inset: 0;
   pointer-events: none;
   z-index: 0;
 }
 
-.hero-card > *:not(.hero-night-decor) {
+.hero-night-decor svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.dr-hero > *:not(.hero-night-decor) {
   position: relative;
   z-index: 1;
 }
 
-[data-color-mode="dark"] .together-center {
-  background: rgba(16, 13, 24, 0.48) !important;
-  border: 1px solid rgba(231, 197, 141, 0.22) !important;
-  border-radius: 18px;
-  padding: 12px 14px;
+.dr-hero-days-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 2px;
 }
 
-.together-center .days-label {
-  font-size: 12px;
-  color: var(--text-soft);
-  letter-spacing: 0.04em;
+.dr-hero-prefix,
+.dr-hero-unit {
+  font-size: 14px;
+  font-weight: 400;
+  color: #D8CEE0;
 }
 
-.together-center .days-number {
-  font-size: clamp(34px, 9vw, 46px);
-  line-height: 1.08;
+.dr-hero-number {
+  font-size: 52px;
+  line-height: 1;
   font-weight: 700;
   letter-spacing: -0.02em;
+  color: var(--dr-gold);
+  font-variant-numeric: tabular-nums;
 }
 
-[data-color-mode="dark"] .together-center .days-number {
-  color: var(--dr-gold) !important;
-}
-
-.together-center .days-unit {
-  font-size: 12px;
-  color: var(--text-soft);
-}
-
-[data-color-mode="dark"] .hero-dates span {
-  background: rgba(16, 13, 24, 0.42);
-  border: 1px solid var(--dr-border);
+.dr-hero-date-line {
+  margin-top: 6px;
+  font-size: 13px;
   color: var(--dr-text-sub);
-  border-radius: 12px;
-  padding: 6px 10px;
-  font-size: 12px;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
 }
 
-[data-color-mode="dark"] .hero-dates strong {
+.dr-hero-countdowns {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.dr-hero-countdowns .pinned-countdown-pill {
+  background: rgba(233, 155, 174, 0.14) !important;
+  border: 1px solid rgba(233, 155, 174, 0.24) !important;
+  color: var(--dr-rose) !important;
+  border-radius: 999px;
+  padding: 6px 16px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.dr-hero-partners {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.dr-partner-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 12px 4px 5px;
+  border-radius: 999px;
+  background: rgba(16, 13, 24, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   color: var(--dr-text);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.dr-partner-chip-static {
+  cursor: default;
+}
+
+.avatar-xs {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  overflow: hidden;
+  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--dr-card-sub);
+  flex-shrink: 0;
+}
+
+.avatar-xs img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.dr-partner-status-dot,
+.dr-partner-status {
+  font-size: 11px;
+  color: var(--dr-gold);
+}
+
+.dr-hero-miss-row {
+  margin-top: 12px;
+  display: flex;
+  justify-content: center;
+}
+
+.dr-miss-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 14px !important;
+  font-size: 12px !important;
+  border-radius: 999px !important;
+  background: rgba(233, 155, 174, 0.12) !important;
+  border: 1px solid rgba(233, 155, 174, 0.28) !important;
+  color: var(--dr-text) !important;
+  box-shadow: none !important;
+  min-height: 0 !important;
+}
+
+.dr-miss-btn .miss-count-badge {
+  background: rgba(231, 197, 141, 0.22) !important;
+  color: var(--dr-gold) !important;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
   font-weight: 500;
 }
 
-[data-color-mode="dark"] .miss-poke-btn {
-  background: linear-gradient(135deg, rgba(233, 155, 174, 0.22), rgba(233, 155, 174, 0.12)) !important;
-  border: 1px solid rgba(233, 155, 174, 0.4) !important;
-  color: var(--dr-text) !important;
+/* ---- Side-by-side Weather & Today Greeting Cards ---- */
+.home-dual-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+  align-items: stretch;
 }
 
-[data-color-mode="dark"] .miss-count-badge {
-  background: var(--dr-gold) !important;
-  color: #1A1424 !important;
+.dr-dual-card {
+  margin-bottom: 0 !important;
+  padding: 14px !important;
+  border-radius: 18px !important;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 100%;
 }
 
-/* Primary Buttons in Dark Romantic */
+.dr-dual-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.dr-dual-title {
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  line-height: 1.25;
+  margin: 0 !important;
+  color: var(--dr-text);
+}
+
+.dr-dual-sub {
+  display: block;
+  font-size: 11px;
+  color: var(--dr-text-muted);
+  margin-top: 2px;
+  line-height: 1.1;
+}
+
+.dr-dual-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.dr-mini-link {
+  background: none;
+  border: none;
+  color: var(--dr-text-muted);
+  font-size: 12px;
+  padding: 2px 4px;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.dr-mini-link:hover {
+  color: var(--dr-rose);
+}
+
+/* Weather 2-column compact pair with "/" divider */
+.dr-weather-pair {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) !important;
+  align-items: center;
+  gap: 4px !important;
+  flex: 1;
+}
+
+.dr-weather-pair .weather-tile {
+  background: transparent !important;
+  border: none !important;
+  padding: 4px 2px !important;
+  box-shadow: none !important;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 3px;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.dr-wx-icon {
+  font-size: 22px;
+  line-height: 1.1;
+}
+
+.dr-wx-temp {
+  font-size: 19px !important;
+  font-weight: 700 !important;
+  color: var(--dr-text);
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.dr-wx-city {
+  font-size: 12px;
+  color: var(--dr-text-sub);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.dr-wx-divider {
+  color: rgba(255, 255, 255, 0.22);
+  font-size: 20px;
+  font-weight: 300;
+  line-height: 1;
+  user-select: none;
+}
+
+.weather-tip {
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--dr-text-muted);
+  text-align: center;
+  line-height: 1.35;
+}
+
+/* Greeting card */
+.greeting-card .greeting-box {
+  margin: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.dr-greeting-quote {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--dr-text);
+  margin: 0;
+  flex: 1;
+  word-break: break-word;
+}
+
+.dr-greeting-quote::before { content: "「"; color: var(--dr-text-sub); }
+.dr-greeting-quote::after { content: "」"; color: var(--dr-text-sub); }
+
+.dr-greeting-foot {
+  margin-top: 10px;
+  font-size: 11px;
+  color: var(--dr-text-muted);
+  line-height: 1.25;
+}
+
+/* ---- 2x2 Horizontal Stat Cards (exact mockup) ---- */
+.dr-stats-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 12px !important;
+  margin-bottom: 14px !important;
+}
+
+.dr-stat-card {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 12px !important;
+  padding: 13px 14px !important;
+  border-radius: 16px !important;
+  text-align: left !important;
+  min-width: 0;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.15s ease;
+}
+
+.dr-stat-card:active {
+  transform: scale(0.98);
+}
+
+.dr-stat-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: rgba(233, 155, 174, 0.12);
+  color: var(--dr-rose);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.dr-stat-icon svg {
+  width: 19px;
+  height: 19px;
+}
+
+.dr-stat-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  gap: 2px;
+}
+
+.dr-stat-card .stat-value {
+  font-size: 22px !important;
+  font-weight: 700 !important;
+  line-height: 1.1;
+  color: var(--dr-gold) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.dr-stat-card .stat-label {
+  font-size: 12px !important;
+  color: var(--dr-text-sub) !important;
+  margin-top: 0 !important;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* ---- Mood Calendar Polish ---- */
+.dr-head-en {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--dr-text-muted);
+}
+
+[data-color-mode="dark"] .mood-checkin-box,
+[data-color-mode="dark"] .mood-day-detail,
+[data-color-mode="dark"] .daily-qa-question,
+[data-color-mode="dark"] .daily-qa-answer-card {
+  background: var(--dr-card-sub) !important;
+  border-color: var(--dr-border) !important;
+}
+
+[data-color-mode="dark"] .mood-day.is-today {
+  border-color: var(--dr-rose) !important;
+  box-shadow: 0 0 0 1px rgba(233, 155, 174, 0.45) !important;
+  border-radius: 999px;
+}
+
+[data-color-mode="dark"] .mood-day.is-selected {
+  background: var(--dr-rose-soft) !important;
+  border-color: var(--dr-rose) !important;
+}
+
+[data-color-mode="dark"] .mood-stats-pill {
+  background: var(--dr-rose-soft) !important;
+  color: var(--dr-rose) !important;
+  border: 1px solid rgba(233, 155, 174, 0.25) !important;
+}
+
 [data-color-mode="dark"] .btn-primary {
   background: var(--dr-rose) !important;
-  color: #191221 !important;
+  color: #1A1322 !important;
   border: none !important;
   font-weight: 600;
-  box-shadow: 0 4px 12px rgba(233, 155, 174, 0.22) !important;
-}
-
-[data-color-mode="dark"] .btn-primary:hover {
-  background: #F1AEBF !important;
+  box-shadow: none !important;
 }
 
 [data-color-mode="dark"] .btn-secondary {
@@ -4070,174 +4481,23 @@ body::after {
 [data-color-mode="dark"] .btn-export-report {
   background: var(--dr-gold-soft) !important;
   color: var(--dr-gold) !important;
-  border: 1px solid rgba(231, 197, 141, 0.3) !important;
+  border: 1px solid rgba(231, 197, 141, 0.28) !important;
 }
 
-/* Side-by-side Weather & Greeting Row */
-.home-dual-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 12px;
-  margin-bottom: 14px;
-  align-items: stretch;
-}
-
-.home-dual-row > .card {
-  margin-bottom: 0;
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-width: 0;
-  padding: 14px;
-  border-radius: 18px;
-}
-
-.home-dual-row .weather-grid {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
-  flex: 1;
-}
-
-.home-dual-row .weather-head {
-  flex-wrap: wrap;
-  gap: 4px 8px;
-}
-
-.home-dual-row .weather-title {
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.home-dual-row .weather-head-actions {
-  gap: 8px;
-}
-
-.home-dual-row .weather-head-actions .btn-link {
-  font-size: 12px;
-}
-
-.greeting-card .greeting-box {
-  margin-top: 0 !important;
-  padding: 0 !important;
-  background: transparent !important;
-  border: none !important;
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-}
-
-.greeting-card .greeting-head {
-  margin-bottom: 8px;
-}
-
-.greeting-card .greeting-label {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text);
-}
-
-.greeting-card .greeting-text {
-  font-size: 14px;
-  line-height: 1.55;
-  color: var(--text-soft);
-  word-break: break-word;
-}
-
-/* Stack dual row only on ultra-narrow 320px iPhone SE if too tight */
-@media (max-width: 340px) {
-  .home-dual-row {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-/* Stats Strip Refinement */
-.home-stats-strip {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-  margin-bottom: 14px;
-}
-
-.stat-tile {
-  border-radius: 16px;
-  padding: 12px 6px;
-  text-align: center;
-  min-width: 0;
-  transition: transform 0.14s ease, border-color 0.14s ease;
-}
-
-.stat-tile:active {
-  transform: scale(0.97);
-}
-
-.stat-value {
-  font-size: 24px;
-  font-weight: 700;
-  line-height: 1.2;
-}
-
-[data-color-mode="dark"] .stat-value {
-  color: var(--dr-text);
-}
-
-.stat-label {
-  font-size: 12px;
-  margin-top: 3px;
-}
-
-[data-color-mode="dark"] .stat-label {
-  color: var(--dr-text-sub);
-}
-
-/* Mood Calendar Dark Romantic polish */
-[data-color-mode="dark"] .mood-checkin-box,
-[data-color-mode="dark"] .mood-day-detail,
-[data-color-mode="dark"] .daily-qa-question,
-[data-color-mode="dark"] .daily-qa-answer-card {
-  background: var(--dr-card-sub) !important;
-  border-color: var(--dr-border) !important;
-}
-
-[data-color-mode="dark"] .mood-day.is-today {
-  border-color: var(--dr-rose) !important;
-  box-shadow: 0 0 0 1px rgba(233, 155, 174, 0.35) !important;
-}
-
-[data-color-mode="dark"] .mood-day.is-selected {
-  background: var(--dr-rose-soft) !important;
-  border-color: var(--dr-rose) !important;
-}
-
-[data-color-mode="dark"] .mood-stats-pill {
-  background: var(--dr-rose-soft) !important;
-  color: var(--dr-rose) !important;
-  border: 1px solid rgba(233, 155, 174, 0.25) !important;
-}
-
-/* Review banner card */
 [data-color-mode="dark"] .review-banner-card {
-  background: linear-gradient(135deg, #2B2234 0%, #211A2B 100%) !important;
-  border-color: rgba(233, 155, 174, 0.24) !important;
+  background: linear-gradient(135deg, #2A2135 0%, #211A2B 100%) !important;
+  border-color: rgba(233, 155, 174, 0.22) !important;
 }
 
-/* Recent Photo Memories: horizontal scroll preserving original aspect ratio */
+/* Recent Memories: horizontal original-ratio cards */
 .recent-memories-card .recent-memories-grid {
   display: flex !important;
   flex-direction: row !important;
   overflow-x: auto;
-  gap: 10px;
+  gap: 12px;
   padding-bottom: 6px;
   scroll-snap-type: x mandatory;
   -webkit-overflow-scrolling: touch;
-}
-
-.recent-memories-card .recent-memories-grid::-webkit-scrollbar {
-  height: 4px;
-}
-
-.recent-memories-card .recent-memories-grid::-webkit-scrollbar-thumb {
-  background: rgba(233, 155, 174, 0.3);
-  border-radius: 999px;
 }
 
 .recent-memories-card .recent-memory-item {
@@ -4245,8 +4505,8 @@ body::after {
   scroll-snap-align: start;
   border-radius: 16px;
   overflow: hidden;
-  border: 1px solid var(--border);
-  background: var(--surface-strong);
+  border: 1px solid var(--dr-border);
+  background: var(--dr-card-sub);
 }
 
 .recent-memories-card .recent-memory-item img {
@@ -4259,12 +4519,7 @@ body::after {
   display: block;
 }
 
-.recent-memories-card .recent-memory-item .meta {
-  padding: 8px 10px;
-  font-size: 12px;
-}
-
-/* Recent Diaries: clean list without nested card clutter */
+/* Recent Diaries: clean hairline list */
 #home-recent-diaries {
   display: flex;
   flex-direction: column;
@@ -4310,84 +4565,79 @@ body::after {
 
 [data-color-mode="dark"] .pill.active {
   background: var(--dr-rose-soft) !important;
-  border-color: rgba(233, 155, 174, 0.48) !important;
+  border-color: rgba(233, 155, 174, 0.45) !important;
   color: var(--dr-rose) !important;
 }
 
-/* Mobile 5-item Bottom Nav (Dark Romantic) */
-.mobile-nav {
+/* ---- Bottom 5-Item Nav (with rose top active indicator line) ---- */
+.dr-bottom-nav {
   display: none;
   position: fixed;
   left: 0;
   right: 0;
   bottom: 0;
   z-index: 40;
-  padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+  padding: 0 6px calc(6px + env(safe-area-inset-bottom, 0px));
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 2px;
-  border-top: 1px solid var(--border);
-}
-
-[data-color-mode="dark"] .mobile-nav {
-  background: rgba(16, 13, 24, 0.96) !important;
-  border-top-color: rgba(255, 255, 255, 0.08) !important;
+  gap: 0;
+  background: rgba(25, 20, 34, 0.98) !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
 
-.mobile-nav .nav-btn {
+.dr-bottom-nav .nav-btn {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  padding: 6px 2px;
+  gap: 4px;
+  padding: 9px 2px 6px;
   border: none;
-  background: transparent;
-  color: var(--dr-text-muted);
-  border-radius: 12px;
+  background: transparent !important;
+  color: var(--dr-text-muted) !important;
   font-size: 11px;
   font-weight: 500;
   min-width: 0;
   transition: transform 0.12s ease, color 0.15s ease;
 }
 
-.mobile-nav .nav-btn:active {
+.dr-bottom-nav .nav-indicator {
+  position: absolute;
+  top: 0;
+  left: 18%;
+  right: 18%;
+  height: 2px;
+  border-radius: 999px;
+  background: transparent;
+  transition: background-color 0.15s ease;
+}
+
+.dr-bottom-nav .nav-btn.active {
+  color: var(--dr-rose) !important;
+}
+
+.dr-bottom-nav .nav-btn.active .nav-indicator {
+  background: var(--dr-rose);
+}
+
+.dr-bottom-nav .nav-btn:active {
   transform: scale(0.92);
 }
 
-.mobile-nav .nav-icon {
-  width: 20px;
-  height: 20px;
+.dr-bottom-nav .nav-icon {
+  width: 21px;
+  height: 21px;
   flex-shrink: 0;
 }
 
-.mobile-nav .nav-label {
+.dr-bottom-nav .nav-label {
   line-height: 1.1;
   white-space: nowrap;
 }
 
-[data-color-mode="dark"] .mobile-nav .nav-btn {
-  color: var(--dr-text-muted) !important;
-  background: transparent !important;
-}
-
-[data-color-mode="dark"] .mobile-nav .nav-btn.active {
-  color: var(--dr-rose) !important;
-  background: transparent !important;
-}
-
-[data-color-mode="dark"] .desktop-nav .nav-btn {
-  color: var(--dr-text-sub);
-}
-
-[data-color-mode="dark"] .desktop-nav .nav-btn.active {
-  background: var(--dr-rose-soft) !important;
-  color: var(--dr-rose) !important;
-  border-color: rgba(233, 155, 174, 0.35) !important;
-}
-
-/* Inputs & Textareas in Dark Romantic */
+/* Inputs & Textareas */
 [data-color-mode="dark"] input,
 [data-color-mode="dark"] textarea,
 [data-color-mode="dark"] select {
@@ -4408,7 +4658,7 @@ body::after {
   outline: none;
 }
 
-/* Ensure 1:1 circular buttons stay round */
+/* 1:1 circular buttons */
 .icon-close,
 .btn-icon-round {
   width: 34px !important;
@@ -4424,38 +4674,35 @@ body::after {
   line-height: 1 !important;
 }
 
-/* Responsive breakpoint: show bottom nav on mobile, desktop nav on >= 860px */
-@media (max-width: 859px) {
-  .desktop-nav {
-    display: none !important;
-  }
-  .mobile-nav {
-    display: grid !important;
-  }
+/* iPhone SE 320px fine tuning */
+@media (max-width: 340px) {
+  .dr-hero-number { font-size: 46px; }
+  .dr-dual-card { padding: 12px 10px !important; }
+  .dr-wx-temp { font-size: 16px !important; }
+  .dr-stat-card { padding: 11px 10px !important; gap: 9px !important; }
+  .dr-stat-icon { width: 34px; height: 34px; }
+  .dr-stat-card .stat-value { font-size: 20px !important; }
 }
 
-/* Desktop 2-column polished layout (not stretched phone layout) */
+@media (max-width: 859px) {
+  .desktop-nav { display: none !important; }
+  .dr-bottom-nav { display: grid !important; }
+}
+
 @media (min-width: 860px) {
-  .mobile-nav {
-    display: none !important;
+  .dr-bottom-nav { display: none !important; }
+  .desktop-nav { display: flex !important; gap: 6px; }
+  [data-color-mode="dark"] .desktop-nav .nav-btn.active {
+    background: var(--dr-rose-soft) !important;
+    color: var(--dr-rose) !important;
+    border-color: rgba(233, 155, 174, 0.35) !important;
   }
-  .desktop-nav {
-    display: flex !important;
-    gap: 6px;
-  }
-  .main-content {
-    padding: 22px 24px 48px;
-  }
+  .main-content { padding: 24px 24px 52px; }
+  .dr-stats-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
   .home-recent-grid {
     display: grid;
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
     gap: 16px;
     align-items: start;
-  }
-  .home-dual-row {
-    gap: 16px;
-  }
-  .home-dual-row .weather-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
