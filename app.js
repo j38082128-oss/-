@@ -182,6 +182,7 @@
     wheelSpinning: false,
     selectedStatusEmoji: '💭',
     weatherCache: new Map(),
+    lastWeatherKey: '',
     realtimeChannel: null,
     signedUrlCache: new Map(),
     diaryAutosaveTimer: null
@@ -980,6 +981,7 @@
         const img = document.createElement('img');
         img.alt = m.title;
         img.loading = 'lazy';
+        img.decoding = 'async';
         const caption = document.createElement('div');
         caption.className = 'recent-memory-caption';
         caption.textContent = m.title;
@@ -1938,6 +1940,11 @@
     const partnerName = partnerProfile?.nickname || 'TA';
     const myCity = (myProfile?.city_name || '').trim();
     const partnerCity = (partnerProfile?.city_name || '').trim();
+    const weatherKey = `${myName}|${myCity}|${partnerName}|${partnerCity}`;
+    if (!forceRefresh && state.lastWeatherKey === weatherKey && grid.children.length === 2) {
+      return;
+    }
+    state.lastWeatherKey = weatherKey;
 
     grid.innerHTML = '';
     grid.appendChild(renderWeatherTile(`${myName}（我）`, myCity, null, true));
@@ -2258,12 +2265,17 @@
   // 交互与弹窗控制
   // =========================================================================
   function switchTab(tabName) {
+    const valid = ['home', 'memories', 'diaries', 'calendar', 'messages', 'games', 'settings'];
+    const target = valid.includes(tabName) ? tabName : 'home';
     document.querySelectorAll('.nav-btn').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.tab === tabName);
+      btn.classList.toggle('active', btn.dataset.tab === target);
     });
     document.querySelectorAll('.tab-panel').forEach((panel) => {
-      panel.classList.toggle('active', panel.id === `tab-${tabName}`);
+      panel.classList.toggle('active', panel.id === `tab-${target}`);
     });
+    try {
+      sessionStorage.setItem('couple_active_tab', target);
+    } catch (_) {}
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -2851,6 +2863,10 @@
       state.user = data.user;
       els.loginPassword.value = '';
       showAppShell();
+      try {
+        const lastTab = sessionStorage.getItem('couple_active_tab');
+        if (lastTab && lastTab !== 'home') switchTab(lastTab);
+      } catch (_) {}
       await loadCoupleContextAndData();
     });
 
@@ -3169,6 +3185,35 @@
       showLoginView();
       showToast('已安全退出登录', 'success');
     });
+
+    // 点击顶部标题平滑返回顶部
+    $('space-title')?.addEventListener('click', () => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    // 按 Escape 关闭当前打开的弹窗
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        document.querySelectorAll('.modal:not(.hidden)').forEach((m) => m.classList.add('hidden'));
+      }
+    });
+
+    // 返回顶部按钮（被动滚动监听 + 节流）
+    const backTopBtn = $('back-to-top-btn');
+    if (backTopBtn) {
+      let ticking = false;
+      window.addEventListener('scroll', () => {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(() => {
+          backTopBtn.classList.toggle('hidden', window.scrollY < 380);
+          ticking = false;
+        });
+      }, { passive: true });
+      backTopBtn.addEventListener('click', () => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    }
 
     window.addEventListener('offline', () => {
       els.networkBanner.classList.remove('hidden');

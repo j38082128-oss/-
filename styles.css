@@ -3299,3 +3299,201 @@ html[data-color-mode="dark"] .weather-tile {
     padding: 7px 10px;
   }
 }
+
+/* ==========================================================================
+   v9 优化：GPU 合成性能提升、去除冗余嵌套模糊、滚动条美化、弹窗与交互质感
+   ========================================================================== */
+
+/* 平滑滚动与全局数字等宽对齐 */
+html {
+  scroll-behavior: smooth;
+}
+
+.topbar-title {
+  cursor: pointer;
+}
+
+/* 自定义极简滚动条（PC 端更干净高级） */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(140, 109, 91, 0.24);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(140, 109, 91, 0.42);
+}
+
+html[data-color-mode="dark"] ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+html[data-color-mode="dark"] ::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+/* GPU 友好的单层液态玻璃：主容器保留通透折射，子卡片去掉冗余模糊大幅提速 */
+.card,
+.hero-card,
+.modal-card {
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+}
+
+.topbar,
+.mobile-nav {
+  backdrop-filter: blur(20px) saturate(175%);
+  -webkit-backdrop-filter: blur(20px) saturate(175%);
+}
+
+.request-card,
+.draw-card,
+.recent-diary-item,
+.recent-memory-item,
+.btn-secondary,
+.greeting-box,
+.mood-checkin-box,
+.mood-detail-item,
+.weather-tile,
+.daily-qa-box,
+.wheel-hist-item,
+.stat-tile {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* 背景极光球启用独立合成层，小屏降低模糊半径避免卡顿 */
+body::before,
+body::after {
+  will-change: transform;
+  transform: translateZ(0);
+}
+
+@media (max-width: 640px) {
+  body::before,
+  body::after {
+    filter: blur(48px);
+    opacity: 0.48;
+  }
+}
+
+/* 屏外模块延迟绘制，首屏秒开 */
+.home-grid,
+.daily-qa-card,
+.wheel-card,
+.memories-grid,
+.diaries-list,
+.messages-list {
+  content-visibility: auto;
+  contain-intrinsic-size: 320px;
+}
+
+/* 弹窗打开更丝滑 */
+.modal:not(.hidden) .modal-card,
+.modal:not(.hidden) .lightbox-card {
+  animation: modalPopIn 0.22s var(--ease);
+}
+
+@keyframes modalPopIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* 焦点无障碍与触控去高亮 */
+button,
+a,
+input,
+textarea,
+select {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* 顶部品牌与导航细腻按压反馈 */
+.nav-btn:active {
+  transform: scale(0.94);
+}
+
+/* 返回顶部悬浮玻璃按钮 */
+.back-to-top {
+  position: fixed;
+  right: 16px;
+  bottom: calc(84px + env(safe-area-inset-bottom));
+  z-index: 115;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg-strong);
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  color: var(--primary);
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  transition: transform 0.2s var(--ease), opacity 0.2s ease, box-shadow 0.2s ease;
+}
+
+.back-to-top:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.2);
+}
+
+.back-to-top:active {
+  transform: scale(0.92);
+}
+
+@media (min-width: 768px) {
+  .back-to-top {
+    right: 26px;
+    bottom: 28px;
+  }
+}
+
+html[data-color-mode="dark"] .back-to-top {
+  background: rgba(34, 30, 40, 0.84);
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+/* 尊重系统减弱动态效果偏好 */
+@media (prefers-reduced-motion: reduce) {
+  body::before,
+  body::after {
+    animation: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
