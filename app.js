@@ -785,8 +785,7 @@
         .order('created_at', { ascending: false })
         .limit(300);
       if (!error && data) state.missPokes = data;
-      renderHomeWeather();
-    renderHomeMiss();
+      renderHomeMiss();
     } else if (section === 'daily_qa') {
       const { data, error } = await supabaseClient
         .from('daily_qa')
@@ -949,6 +948,7 @@
     if ($('stat-moods-count')) $('stat-moods-count').textContent = myMonthMoods.size;
     if ($('stat-requests-count')) $('stat-requests-count').textContent = pendingReqCount;
 
+    renderHomeWeather();
     renderHomeMiss();
     renderHomeMoods();
     renderDailyQa();
