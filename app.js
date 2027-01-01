@@ -181,6 +181,7 @@
     wheelAngle: 0,
     wheelSpinning: false,
     selectedStatusEmoji: '💭',
+    weatherCache: new Map(),
     realtimeChannel: null,
     signedUrlCache: new Map(),
     diaryAutosaveTimer: null
@@ -783,7 +784,8 @@
         .order('created_at', { ascending: false })
         .limit(300);
       if (!error && data) state.missPokes = data;
-      renderHomeMiss();
+      renderHomeWeather();
+    renderHomeMiss();
     } else if (section === 'daily_qa') {
       const { data, error } = await supabaseClient
         .from('daily_qa')
@@ -1704,6 +1706,283 @@
     requestAnimationFrame(frame);
   }
 
+
+  function mapWmoWeather(code) {
+    if (code === 0) return { icon: '☀️', label: '晴朗', rain: false };
+    if (code === 1 || code === 2) return { icon: '⛅', label: '多云', rain: false };
+    if (code === 3) return { icon: '☁️', label: '阴天', rain: false };
+    if (code === 45 || code === 48) return { icon: '🌫️', label: '有雾', rain: false };
+    if ([51, 53, 55, 56, 57].includes(code)) return { icon: '🌦️', label: '毛毛雨', rain: true };
+    if ([61, 63, 66, 80, 81].includes(code)) return { icon: '🌧️', label: '小中雨', rain: true };
+    if ([65, 67, 82].includes(code)) return { icon: '⛈️', label: '大雨', rain: true };
+    if ([71, 73, 75, 77, 85, 86].includes(code)) return { icon: '❄️', label: '降雪', rain: true };
+    if ([95, 96, 99].includes(code)) return { icon: '⛈️', label: '雷阵雨', rain: true };
+    return { icon: '🌤️', label: '未知', rain: false };
+  }
+
+  function mapAmapWeather(text) {
+    const w = String(text || '');
+    if (w.includes('雷')) return { icon: '⛈️', rain: true };
+    if (w.includes('雪')) return { icon: '❄️', rain: true };
+    if (w.includes('暴雨') || w.includes('大雨')) return { icon: '⛈️', rain: true };
+    if (w.includes('雨')) return { icon: '🌧️', rain: true };
+    if (w.includes('雾') || w.includes('霾')) return { icon: '🌫️', rain: false };
+    if (w.includes('阴')) return { icon: '☁️', rain: false };
+    if (w.includes('多云')) return { icon: '⛅', rain: false };
+    if (w.includes('晴')) return { icon: '☀️', rain: false };
+    return { icon: '🌤️', rain: false };
+  }
+
+  async function fetchAmapWeather(city, amapKey) {
+    let adcode = /^\d{6}$/.test(city) ? city : '';
+    if (!adcode) {
+      const geoKey = `amap_adcode_${city}`;
+      try {
+        adcode = localStorage.getItem(geoKey) || '';
+      } catch (_) {}
+      if (!adcode) {
+        const geoRes = await fetch(
+          `https://restapi.amap.com/v3/geocode/geo?key=${encodeURIComponent(amapKey)}&address=${encodeURIComponent(city)}`
+        );
+        const geoJson = await geoRes.json();
+        if (geoJson?.status !== '1' || !geoJson?.geocodes?.[0]?.adcode) {
+          return { error: geoJson?.info || '未找到该城市' };
+        }
+        adcode = geoJson.geocodes[0].adcode;
+        try {
+          localStorage.setItem(geoKey, adcode);
+        } catch (_) {}
+      }
+    }
+
+    const wxRes = await fetch(
+      `https://restapi.amap.com/v3/weather/weatherInfo?key=${encodeURIComponent(amapKey)}&city=${encodeURIComponent(adcode)}&extensions=base`
+    );
+    const wxJson = await wxRes.json();
+    const live = wxJson?.lives?.[0];
+    if (wxJson?.status !== '1' || !live) {
+      return { error: wxJson?.info || '高德天气暂不可用' };
+    }
+    const mapped = mapAmapWeather(live.weather);
+    return {
+      city: (live.city || city).replace(/市$/, ''),
+      temp: Math.round(Number(live.temperature)),
+      humidity: Math.round(Number(live.humidity ?? 0)),
+      wind: `${live.winddirection || ''}${live.windpower ? live.windpower + '级' : ''}`,
+      icon: mapped.icon,
+      label: live.weather || '未知',
+      rain: mapped.rain,
+      source: 'amap'
+    };
+  }
+
+  async function fetchCityWeather(cityName, forceRefresh = false) {
+    const city = String(cityName || '').trim();
+    if (!city) return null;
+    const amapKey = (cfg.AMAP_KEY || '').trim();
+    const cacheKey = `weather_v81_${amapKey ? 'amap' : 'om'}_${city}`;
+    const now = Date.now();
+
+    if (!forceRefresh) {
+      const mem = state.weatherCache.get(cacheKey);
+      if (mem && now - mem.ts < 20 * 60 * 1000) return mem.data;
+      try {
+        const stored = JSON.parse(localStorage.getItem(cacheKey) || 'null');
+        if (stored && now - stored.ts < 20 * 60 * 1000) {
+          state.weatherCache.set(cacheKey, stored);
+          return stored.data;
+        }
+      } catch (_) {}
+    }
+
+    if (amapKey) {
+      try {
+        const amapData = await fetchAmapWeather(city, amapKey);
+        if (amapData && !amapData.error) {
+          const entry = { ts: now, data: amapData };
+          state.weatherCache.set(cacheKey, entry);
+          try {
+            localStorage.setItem(cacheKey, JSON.stringify(entry));
+          } catch (_) {}
+          return amapData;
+        }
+        return amapData;
+      } catch (_) {
+        return { error: '高德接口超时' };
+      }
+    }
+
+    try {
+      // 1. 先查缓存坐标，减少地理编码请求
+      const geoKey = `geo_v8_${city}`;
+      let geo = null;
+      try {
+        geo = JSON.parse(localStorage.getItem(geoKey) || 'null');
+      } catch (_) {}
+
+      if (!geo) {
+        const geoRes = await fetch(
+          `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=zh&format=json`
+        );
+        const geoJson = await geoRes.json();
+        const hit = geoJson?.results?.[0];
+        if (!hit) return { error: '未找到该城市' };
+        geo = { lat: hit.latitude, lon: hit.longitude, displayName: hit.name || city };
+        try {
+          localStorage.setItem(geoKey, JSON.stringify(geo));
+        } catch (_) {}
+      }
+
+      const wxRes = await fetch(
+        `https://api.open-meteo.com/v1/forecast?latitude=${geo.lat}&longitude=${geo.lon}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=auto`
+      );
+      const wxJson = await wxRes.json();
+      const cur = wxJson?.current;
+      if (!cur) return { error: '天气数据暂不可用' };
+
+      const mapped = mapWmoWeather(Number(cur.weather_code));
+      const data = {
+        city: geo.displayName || city,
+        temp: Math.round(Number(cur.temperature_2m)),
+        humidity: Math.round(Number(cur.relative_humidity_2m ?? 0)),
+        wind: Math.round(Number(cur.wind_speed_10m ?? 0)),
+        icon: mapped.icon,
+        label: mapped.label,
+        rain: mapped.rain
+      };
+      const entry = { ts: now, data };
+      state.weatherCache.set(cacheKey, entry);
+      try {
+        localStorage.setItem(cacheKey, JSON.stringify(entry));
+      } catch (_) {}
+      return data;
+    } catch (_) {
+      return { error: '网络超时' };
+    }
+  }
+
+  function renderWeatherTile(whoLabel, cityName, wx, isMine) {
+    const tile = document.createElement('div');
+    tile.className = `weather-tile ${isMine ? 'clickable' : ''}`;
+    if (!cityName) {
+      tile.innerHTML = `
+        <div class="weather-tile-top">
+          <span class="weather-who">${escapeHtml(whoLabel)}</span>
+          <span class="weather-city">${isMine ? '点此设置' : '未设置'}</span>
+        </div>
+        <div class="weather-main">
+          <span class="weather-temp">--°</span>
+          <span class="weather-icon">📍</span>
+        </div>
+        <div class="weather-meta">${isMine ? '填写所在城市看天气' : '等待对方设置城市'}</div>
+      `;
+    } else if (!wx) {
+      tile.innerHTML = `
+        <div class="weather-tile-top">
+          <span class="weather-who">${escapeHtml(whoLabel)}</span>
+          <span class="weather-city">${escapeHtml(cityName)}</span>
+        </div>
+        <div class="weather-main">
+          <span class="weather-temp">...</span>
+          <span class="weather-icon">🌤️</span>
+        </div>
+        <div class="weather-meta">正在获取实时天气</div>
+      `;
+    } else if (wx.error) {
+      tile.innerHTML = `
+        <div class="weather-tile-top">
+          <span class="weather-who">${escapeHtml(whoLabel)}</span>
+          <span class="weather-city">${escapeHtml(cityName)}</span>
+        </div>
+        <div class="weather-main">
+          <span class="weather-temp">--°</span>
+          <span class="weather-icon">⚠️</span>
+        </div>
+        <div class="weather-meta">${escapeHtml(wx.error)}</div>
+      `;
+    } else {
+      tile.innerHTML = `
+        <div class="weather-tile-top">
+          <span class="weather-who">${escapeHtml(whoLabel)}</span>
+          <span class="weather-city">${escapeHtml(wx.city)}</span>
+        </div>
+        <div class="weather-main">
+          <span class="weather-temp">${wx.temp}°</span>
+          <span class="weather-icon">${wx.icon}</span>
+        </div>
+        <div class="weather-meta">${escapeHtml(wx.label)} · 湿度 ${wx.humidity}%</div>
+      `;
+    }
+    if (isMine) {
+      tile.addEventListener('click', openCityModal);
+    }
+    return tile;
+  }
+
+  function openCityModal() {
+    const myProfile = getProfileById(state.user?.id);
+    const input = $('city-input');
+    if (input) input.value = myProfile?.city_name || '';
+    $('city-modal')?.classList.remove('hidden');
+    setTimeout(() => input?.focus(), 60);
+  }
+
+  async function renderHomeWeather(forceRefresh = false) {
+    const grid = $('home-weather-grid');
+    const tipEl = $('home-weather-tip');
+    if (!grid || !state.user) return;
+
+    const myProfile = getProfileById(state.user.id);
+    const partnerProfile = state.profiles.find((p) => p.id !== state.user.id) || null;
+    const myName = myProfile?.nickname || '我';
+    const partnerName = partnerProfile?.nickname || 'TA';
+    const myCity = (myProfile?.city_name || '').trim();
+    const partnerCity = (partnerProfile?.city_name || '').trim();
+
+    grid.innerHTML = '';
+    grid.appendChild(renderWeatherTile(`${myName}（我）`, myCity, null, true));
+    grid.appendChild(renderWeatherTile(partnerName, partnerCity, null, false));
+    if (tipEl) tipEl.classList.add('hidden');
+
+    if (!myCity && !partnerCity) return;
+
+    const [myWx, partnerWx] = await Promise.all([
+      myCity ? fetchCityWeather(myCity, forceRefresh) : Promise.resolve(null),
+      partnerCity ? fetchCityWeather(partnerCity, forceRefresh) : Promise.resolve(null)
+    ]);
+
+    grid.innerHTML = '';
+    grid.appendChild(renderWeatherTile(`${myName}（我）`, myCity, myWx, true));
+    grid.appendChild(renderWeatherTile(partnerName, partnerCity, partnerWx, false));
+
+    if (!tipEl) return;
+    const tips = [];
+    if (myWx && !myWx.error && partnerWx && !partnerWx.error) {
+      const diff = myWx.temp - partnerWx.temp;
+      if (diff === 0) {
+        tips.push(`两地现在同温（${myWx.temp}°C），像是吹着同一阵风`);
+      } else if (diff > 0) {
+        tips.push(`两地温差 ${diff}°C，${partnerName}那边更凉一些`);
+      } else {
+        tips.push(`两地温差 ${Math.abs(diff)}°C，你这边更凉一些`);
+      }
+    }
+    if (partnerWx && !partnerWx.error && partnerWx.rain) {
+      tips.push(`记得提醒 ${partnerName} 带伞哦`);
+    } else if (partnerWx && !partnerWx.error && partnerWx.temp <= 8) {
+      tips.push(`${partnerName}那边偏冷，记得提醒添衣`);
+    } else if (partnerWx && !partnerWx.error && partnerWx.temp >= 33) {
+      tips.push(`${partnerName}那边很热，提醒多喝水防暑`);
+    }
+
+    if (tips.length) {
+      tipEl.textContent = tips.join(' · ');
+      tipEl.classList.remove('hidden');
+    } else {
+      tipEl.classList.add('hidden');
+    }
+  }
+
   function renderMemories() {
     const list = $('memories-list');
     list.innerHTML = '';
@@ -1968,6 +2247,7 @@
     const myProfile = getProfileById(state.user.id);
     renderAvatarElement($('settings-avatar-preview'), myProfile, '我');
     $('settings-nickname').value = myProfile?.nickname || '';
+    if ($('settings-city')) $('settings-city').value = myProfile?.city_name || '';
     $('settings-space-name').value = state.couple.name || '我们的两个人';
     $('settings-start-date').value = state.couple.start_date || todayIsoDate();
     $('settings-theme').value = state.couple.theme || 'cream';
@@ -2362,6 +2642,31 @@
       } catch (_) {
         showToast('当前浏览器不支持自动复制，请长按保存图片', 'info');
       }
+    });
+
+    // 0. 两地天气
+    $('edit-city-btn')?.addEventListener('click', openCityModal);
+    $('refresh-weather-btn')?.addEventListener('click', () => {
+      renderHomeWeather(true);
+      showToast('正在刷新两地天气...', 'info');
+    });
+    $('city-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const cityName = ($('city-input')?.value || '').trim();
+      const { error } = await supabaseClient
+        .from('profiles')
+        .update({ city_name: cityName })
+        .eq('id', state.user.id);
+      if (error) {
+        const msg = error.message?.includes('city_name')
+          ? '请先在 Supabase 运行 supabase_add_v8_weather.sql'
+          : error.message;
+        showToast('保存城市失败：' + msg, 'error');
+        return;
+      }
+      $('city-modal')?.classList.add('hidden');
+      showToast(cityName ? `已将城市设为「${cityName}」` : '已清除城市', 'success');
+      await refreshSection('profiles');
     });
 
     // 1. 状态小气泡
@@ -2825,10 +3130,13 @@
     $('profile-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const nickname = $('settings-nickname').value.trim();
+      const cityName = ($('settings-city')?.value || '').trim();
       if (!nickname) return;
+      const payload = { nickname };
+      if ($('settings-city')) payload.city_name = cityName;
       const { error } = await supabaseClient
         .from('profiles')
-        .update({ nickname })
+        .update(payload)
         .eq('id', state.user.id);
       if (error) {
         showToast('保存昵称失败：' + error.message, 'error');

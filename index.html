@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#F8F3EB" />
   <title>我们的两个人</title>
-  <link rel="stylesheet" href="styles.css?v=7" />
+  <link rel="stylesheet" href="styles.css?v=8" />
 </head>
 <body>
   <!-- 断网提示条 -->
@@ -139,6 +139,19 @@
             </form>
           </div>
         </div>
+
+        <!-- 首页：两地天气与温差小卡片 -->
+        <section id="home-weather-section" class="card weather-card">
+          <div class="weather-head">
+            <span class="weather-title">两地天气</span>
+            <div class="weather-head-actions">
+              <button id="edit-city-btn" type="button" class="btn-link">设置城市</button>
+              <button id="refresh-weather-btn" type="button" class="btn-link">刷新</button>
+            </div>
+          </div>
+          <div id="home-weather-grid" class="weather-grid"></div>
+          <div id="home-weather-tip" class="weather-tip hidden"></div>
+        </section>
 
         <!-- 首页数据概览条 -->
         <div class="home-stats-strip" aria-label="空间概览">
@@ -454,6 +467,10 @@
                 <label for="settings-nickname">我的昵称</label>
                 <input id="settings-nickname" type="text" maxlength="30" required />
               </div>
+              <div class="field">
+                <label for="settings-city">所在城市（用于首页两地天气）</label>
+                <input id="settings-city" type="text" maxlength="20" placeholder="例如：北京、上海、杭州、成都" />
+              </div>
               <button type="submit" class="btn btn-primary">保存个人资料</button>
             </form>
           </section>
@@ -632,6 +649,28 @@
     </div>
   </div>
 
+  <!-- 弹窗：设置所在城市 -->
+  <div id="city-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="city-modal-title">
+    <div class="modal-backdrop" data-close-modal="city-modal"></div>
+    <div class="modal-card modal-card-sm">
+      <div class="modal-header">
+        <h3 id="city-modal-title">设置我的城市</h3>
+        <button type="button" class="icon-close" data-close-modal="city-modal" aria-label="关闭">&times;</button>
+      </div>
+      <form id="city-form" class="form-stack">
+        <div class="field">
+          <label for="city-input">城市名称（实时同步给对方显示天气）</label>
+          <input id="city-input" type="text" maxlength="20" placeholder="例如：上海、北京、广州、台北..." />
+        </div>
+        <p class="hint-text">优先使用高德天气 API（在 config.js 填入 AMAP_KEY 启用），未填写时自动切换免费 Open-Meteo。</p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost btn-sm" data-close-modal="city-modal">取消</button>
+          <button type="submit" class="btn btn-primary btn-sm">保存城市</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- 弹窗：切换此刻实时状态 -->
   <div id="status-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="status-modal-title">
     <div class="modal-backdrop" data-close-modal="status-modal"></div>
@@ -694,7 +733,7 @@
   </div>
 
   <script src="supabase.min.js"></script>
-  <script src="config.js?v=7"></script>
-  <script src="app.js?v=7"></script>
+  <script src="config.js?v=8.1"></script>
+  <script src="app.js?v=8.1"></script>
 </body>
 </html>
