@@ -3497,3 +3497,148 @@ html[data-color-mode="dark"] .back-to-top {
     animation-duration: 0.01ms !important;
   }
 }
+
+/* ==========================================================================
+   v10.0 新增：双人数据回顾墙、版本号页脚、更新日志弹窗、PWA 入口
+   ========================================================================== */
+
+.review-banner-card {
+  margin-bottom: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: linear-gradient(135deg, var(--glass-bg-strong) 0%, var(--accent-soft) 100%);
+}
+
+html[data-color-mode="dark"] .review-banner-card {
+  background: linear-gradient(135deg, rgba(44, 38, 52, 0.78) 0%, var(--accent-soft) 100%);
+}
+
+.review-banner-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.review-banner-info h3 {
+  margin: 0 0 3px;
+  font-size: 1.04rem;
+}
+
+.version-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.version-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 11px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--primary);
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid var(--glass-border);
+}
+
+.about-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.site-footer {
+  margin: 26px auto 10px;
+  text-align: center;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.footer-version-btn {
+  background: transparent;
+  border: none;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-family: inherit;
+  cursor: pointer;
+  transition: color 0.16s ease, background-color 0.16s ease;
+}
+
+.footer-version-btn:hover {
+  color: var(--primary);
+  background: var(--accent-soft);
+}
+
+/* 更新日志列表 */
+.changelog-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 60vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.changelog-item {
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.52);
+  border: 1px solid var(--glass-border);
+}
+
+html[data-color-mode="dark"] .changelog-item {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.changelog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.changelog-ver {
+  font-weight: 700;
+  color: var(--primary);
+  font-size: 0.9rem;
+}
+
+.changelog-title {
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.changelog-ul {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 0.83rem;
+  line-height: 1.55;
+  color: var(--text);
+}
+
+@media (max-width: 420px) {
+  .review-banner-card {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .review-banner-card .btn {
+    width: 100%;
+  }
+}

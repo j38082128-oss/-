@@ -17,6 +17,57 @@
     : null;
 
   const BUCKET = cfg.STORAGE_BUCKET || 'couple-media';
+  const APP_VERSION = 'v10.0';
+  let deferredInstallPrompt = null;
+
+  const CHANGELOG_ITEMS = [
+    {
+      version: 'v10.0',
+      title: '双人回顾海报、PWA 主屏幕与版本号',
+      notes: [
+        '新增「双人数据回顾墙」，一键生成液态玻璃年度/累计海报图或复制文字版',
+        '支持 PWA「添加到主屏幕」，手机端全屏打开像原生双人 App 一样',
+        '页脚与设置页新增版本号显示，并支持点击查看历次更新日志'
+      ]
+    },
+    {
+      version: 'v9.2',
+      title: '两地天气秒出与早晚缓存优化',
+      notes: [
+        '修复刷新首页时两地天气未立即初始化渲染的问题',
+        '改为每天固定早晚各刷新 1 次，极大节省高德 API 额度并支持断网保留上次数据'
+      ]
+    },
+    {
+      version: 'v9.0',
+      title: '性能优化与交互打磨',
+      notes: [
+        '去掉冗余嵌套毛玻璃模糊并开启 GPU 合成层，小屏滑动更丝滑',
+        '新增返回顶部按钮、记忆标签页、Esc 关闭弹窗与极简滚动条'
+      ]
+    },
+    {
+      version: 'v8.0',
+      title: '两地天气与温差小卡片',
+      notes: [
+        '支持高德天气 API（未填 Key 自动回退 Open-Meteo），实时显示两地温差与贴心提醒'
+      ]
+    },
+    {
+      version: 'v7.0',
+      title: '实时互动与默契升级',
+      notes: [
+        '新增实时状态小气泡、「我想你了」戳一戳飘爱心、双人每日一题与线上大转盘'
+      ]
+    },
+    {
+      version: 'v6.0',
+      title: '心情周报、深夜大胆与小屏修复',
+      notes: [
+        '新增导出心情周报海报图、「深夜大胆」游戏模式，彻底修复 iPhone SE 日历溢出'
+      ]
+    }
+  ];
 
   // 心动盲盒题库（异地线上专版：温柔甜系 & 微醺撩人，无需身体接触）
   const GAME_DECKS = {
@@ -867,6 +918,7 @@
     if (!state.couple) return;
     applyTheme(state.couple.theme);
     $('space-title').textContent = state.couple.name || '我们的两个人';
+    if ($('footer-space-name')) $('footer-space-name').textContent = state.couple.name || '我们的两个人';
 
     const myProfile = getProfileById(state.user.id);
     const partnerProfile = state.profiles.find((p) => p.id !== state.user.id) || null;
@@ -2017,6 +2069,214 @@
     } else {
       tipEl.classList.add('hidden');
     }
+  }
+
+
+  function openChangelogModal() {
+    const list = $('changelog-list');
+    if (list) {
+      list.innerHTML = '';
+      CHANGELOG_ITEMS.forEach((item) => {
+        const div = document.createElement('div');
+        div.className = 'changelog-item';
+        div.innerHTML = `
+          <div class="changelog-head">
+            <span class="changelog-ver">${escapeHtml(item.version)}</span>
+            <span class="changelog-title">${escapeHtml(item.title)}</span>
+          </div>
+          <ul class="changelog-ul">
+            ${item.notes.map((n) => `<li>${escapeHtml(n)}</li>`).join('')}
+          </ul>
+        `;
+        list.appendChild(div);
+      });
+    }
+    $('changelog-modal')?.classList.remove('hidden');
+  }
+
+  function buildAnnualReportStats() {
+    const todayStr = todayIsoDate();
+    const startDate = state.couple?.start_date || todayStr;
+    const diff = daysBetween(startDate, todayStr);
+    const totalDays = diff >= 0 ? diff + 1 : 0;
+
+    const myProfile = getProfileById(state.user?.id);
+    const partnerProfile = state.profiles.find((p) => p.id !== state.user?.id) || null;
+    const myName = myProfile?.nickname || '我';
+    const partnerName = partnerProfile?.nickname || 'TA';
+
+    const diaryChars = state.diaries.reduce((sum, d) => sum + (d.content || '').length, 0);
+    const approvedReqs = state.loveRequests.filter((r) => r.status === 'approved' || r.status === 'completed').length;
+    const streak = calcMoodStreak(state.user?.id);
+
+    const moodCounts = new Map();
+    state.moods.forEach((m) => {
+      const k = `${m.mood_emoji} ${m.mood_label}`;
+      moodCounts.set(k, (moodCounts.get(k) || 0) + 1);
+    });
+    const topMoodEntry = Array.from(moodCounts.entries()).sort((a, b) => b[1] - a[1])[0] || null;
+
+    return {
+      spaceName: state.couple?.name || '我们的两个人',
+      myName,
+      partnerName,
+      startDate,
+      todayStr,
+      totalDays,
+      memoriesCount: state.memories.length,
+      diariesCount: state.diaries.length,
+      diaryChars,
+      messagesCount: state.messages.length,
+      missCount: state.missPokes.length,
+      moodsCount: state.moods.length,
+      streak,
+      topMood: topMoodEntry ? `${topMoodEntry[0]}` : '等待记录',
+      topMoodTimes: topMoodEntry ? topMoodEntry[1] : 0,
+      requestsCount: state.loveRequests.length,
+      approvedReqs,
+      drawsCount: state.gameDraws.length,
+      spinsCount: state.wheelSpins.length
+    };
+  }
+
+  function renderAnnualReportCanvas() {
+    const canvas = $('annual-report-canvas');
+    if (!canvas || !state.user) return;
+    const d = buildAnnualReportStats();
+    const isDark = state.colorMode === 'dark';
+    const W = 720;
+    const H = 1080;
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+
+    const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+    if (isDark) {
+      bgGrad.addColorStop(0, '#121017');
+      bgGrad.addColorStop(0.5, '#1F1A28');
+      bgGrad.addColorStop(1, '#110F15');
+    } else {
+      bgGrad.addColorStop(0, '#FAF4EC');
+      bgGrad.addColorStop(0.5, '#F2E5DA');
+      bgGrad.addColorStop(1, '#F8F1E9');
+    }
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    const orb1 = ctx.createRadialGradient(140, 140, 20, 140, 140, 300);
+    orb1.addColorStop(0, isDark ? 'rgba(220, 150, 150, 0.28)' : 'rgba(235, 190, 186, 0.58)');
+    orb1.addColorStop(1, 'transparent');
+    ctx.fillStyle = orb1;
+    ctx.fillRect(0, 0, W, H);
+
+    const orb2 = ctx.createRadialGradient(580, 900, 20, 580, 900, 340);
+    orb2.addColorStop(0, isDark ? 'rgba(130, 110, 178, 0.24)' : 'rgba(220, 204, 184, 0.52)');
+    orb2.addColorStop(1, 'transparent');
+    ctx.fillStyle = orb2;
+    ctx.fillRect(0, 0, W, H);
+
+    const textMain = isDark ? '#F3EDE7' : '#352B24';
+    const textMuted = isDark ? '#B1A6A0' : '#78695E';
+    const primary = isDark ? '#D9AA94' : '#8C6D5B';
+    const cardFill = isDark ? 'rgba(38, 34, 46, 0.7)' : 'rgba(255, 253, 249, 0.74)';
+    const cardStroke = isDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(255, 255, 255, 0.9)';
+    const tileFill = isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(255, 255, 255, 0.6)';
+    const fontFamily = '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif';
+
+    roundRectPath(ctx, 36, 36, W - 72, H - 72, 34);
+    ctx.fillStyle = cardFill;
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = cardStroke;
+    ctx.stroke();
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = primary;
+    ctx.font = `600 20px ${fontFamily}`;
+    ctx.fillText(`✦ ${d.spaceName} · 数据回顾 ✦`, W / 2, 102);
+
+    ctx.fillStyle = textMain;
+    ctx.font = `700 34px ${fontFamily}`;
+    ctx.fillText(`${d.myName} & ${d.partnerName}`, W / 2, 152);
+
+    ctx.fillStyle = textMuted;
+    ctx.font = `400 18px ${fontFamily}`;
+    ctx.fillText(`${d.startDate} — ${d.todayStr}`, W / 2, 186);
+
+    // 大字天数高光卡
+    roundRectPath(ctx, 72, 218, W - 144, 156, 26);
+    ctx.fillStyle = isDark ? 'rgba(217, 170, 148, 0.14)' : 'rgba(214, 148, 153, 0.18)';
+    ctx.fill();
+    ctx.strokeStyle = cardStroke;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    ctx.fillStyle = textMuted;
+    ctx.font = `500 20px ${fontFamily}`;
+    ctx.fillText('我们已经一起走过了', W / 2, 262);
+    ctx.fillStyle = primary;
+    ctx.font = `800 66px ${fontFamily}`;
+    ctx.fillText(`${d.totalDays} 天`, W / 2, 336);
+
+    // 2x4 数据网格
+    const tiles = [
+      { value: `${d.missCount} 次`, label: '累计互点「想你了」' },
+      { value: `${d.moodsCount} 条`, label: `心情打卡 · 连续 ${d.streak} 天` },
+      { value: `${d.memoriesCount} 张`, label: '珍藏照片回忆' },
+      { value: `${d.diariesCount} 篇`, label: `双人日记 · 共 ${d.diaryChars} 字` },
+      { value: `${d.messagesCount} 条`, label: '实时留言碎碎念' },
+      { value: `${d.requestsCount} 次`, label: `线上申请 · 已同意 ${d.approvedReqs}` },
+      { value: `${d.drawsCount + d.spinsCount} 次`, label: '抽卡与转盘互动' },
+      { value: d.topMood, label: d.topMoodTimes ? `最常出现心情 (${d.topMoodTimes}次)` : '最常出现心情' }
+    ];
+
+    const gridX = 72;
+    const gridY = 404;
+    const colGap = 16;
+    const rowGap = 16;
+    const tileW = (W - 144 - colGap) / 2;
+    const tileH = 122;
+
+    tiles.forEach((t, idx) => {
+      const col = idx % 2;
+      const row = Math.floor(idx / 2);
+      const x = gridX + col * (tileW + colGap);
+      const y = gridY + row * (tileH + rowGap);
+
+      roundRectPath(ctx, x, y, tileW, tileH, 22);
+      ctx.fillStyle = tileFill;
+      ctx.fill();
+      ctx.strokeStyle = cardStroke;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.fillStyle = primary;
+      ctx.font = `700 30px ${fontFamily}`;
+      ctx.fillText(truncateCanvasText(ctx, t.value, tileW - 28), x + tileW / 2, y + 58);
+
+      ctx.fillStyle = textMuted;
+      ctx.font = `400 16px ${fontFamily}`;
+      ctx.fillText(truncateCanvasText(ctx, t.label, tileW - 24), x + tileW / 2, y + 92);
+    });
+
+    ctx.fillStyle = textMuted;
+    ctx.font = `400 16px ${fontFamily}`;
+    ctx.fillText(`只属于我们两个人的安静角落 · mrche.bond · ${APP_VERSION}`, W / 2, H - 56);
+  }
+
+  function buildAnnualReportText() {
+    const d = buildAnnualReportStats();
+    return [
+      `【${d.spaceName} · 双人数据回顾 (${APP_VERSION})】`,
+      `${d.myName} & ${d.partnerName}｜在一起第 ${d.totalDays} 天`,
+      `累计想念：${d.missCount} 次`,
+      `心情打卡：${d.moodsCount} 条（当前连续 ${d.streak} 天，最常：${d.topMood}）`,
+      `照片回忆：${d.memoriesCount} 张`,
+      `双人日记：${d.diariesCount} 篇（共 ${d.diaryChars} 字）`,
+      `留言板：${d.messagesCount} 条`,
+      `线上申请：${d.requestsCount} 次（已同意/兑现 ${d.approvedReqs} 次）`,
+      `小游戏互动：${d.drawsCount + d.spinsCount} 次`
+    ].join('\n');
   }
 
   function renderMemories() {
@@ -3243,6 +3503,56 @@
         window.scrollTo({ top: 0, behavior: 'smooth' });
       });
     }
+
+    // 版本号与更新日志弹窗
+    $('footer-version-btn')?.addEventListener('click', openChangelogModal);
+    $('open-changelog-btn')?.addEventListener('click', openChangelogModal);
+
+    // 双人数据回顾海报
+    $('open-annual-report-btn')?.addEventListener('click', () => {
+      $('annual-report-modal')?.classList.remove('hidden');
+      renderAnnualReportCanvas();
+    });
+    $('download-annual-report-btn')?.addEventListener('click', () => {
+      const canvas = $('annual-report-canvas');
+      if (!canvas) return;
+      const link = document.createElement('a');
+      link.download = `双人数据回顾_${todayIsoDate()}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      showToast('回顾海报已保存！', 'success');
+    });
+    $('copy-annual-report-btn')?.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(buildAnnualReportText());
+        showToast('文字版数据回顾已复制', 'success');
+      } catch (_) {
+        showToast('当前浏览器不支持自动复制，请保存海报图片', 'info');
+      }
+    });
+
+    // PWA 添加到主屏幕
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+    });
+    $('install-pwa-btn')?.addEventListener('click', async () => {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice?.outcome === 'accepted') {
+          showToast('已添加到主屏幕！', 'success');
+        }
+        deferredInstallPrompt = null;
+      } else {
+        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+        if (isIOS) {
+          showToast('iPhone 请点 Safari 底部「分享」→「添加到主屏幕」', 'info');
+        } else {
+          showToast('请在浏览器右上角菜单中选择「添加到主屏幕 / 安装应用」', 'info');
+        }
+      }
+    });
 
     window.addEventListener('offline', () => {
       els.networkBanner.classList.remove('hidden');

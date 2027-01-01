@@ -6,8 +6,13 @@
   <meta name="theme-color" content="#F8F3EB" />
   <link rel="preconnect" href="https://restapi.amap.com" crossorigin />
   <link rel="dns-prefetch" href="https://api.open-meteo.com" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="我们俩" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>我们的两个人</title>
-  <link rel="stylesheet" href="styles.css?v=9" />
+  <link rel="stylesheet" href="styles.css?v=10.0" />
 </head>
 <body>
   <!-- 断网提示条 -->
@@ -254,6 +259,15 @@
             </div>
           </form>
           <div id="daily-qa-history" class="daily-qa-history"></div>
+        </section>
+
+        <!-- 首页：双人数据回顾海报入口 -->
+        <section class="card review-banner-card">
+          <div class="review-banner-info">
+            <h3>双人数据回顾墙</h3>
+            <p class="panel-desc">自动汇总在一起天数、想念次数、日记字数、心情与游戏记录</p>
+          </div>
+          <button id="open-annual-report-btn" type="button" class="btn btn-primary btn-sm">生成回顾海报</button>
         </section>
 
         <div class="home-grid">
@@ -513,8 +527,26 @@
             <p class="hint-text">退出登录后将立即清除页面中的所有私人数据与缓存。</p>
             <button id="logout-btn" type="button" class="btn btn-danger">退出登录</button>
           </section>
+
+          <section class="card settings-about-card">
+            <h3>关于与版本</h3>
+            <div class="version-meta-row">
+              <span class="hint-text">当前版本</span>
+              <span id="settings-version-badge" class="version-badge">v10.0</span>
+            </div>
+            <p class="hint-text">添加到手机主屏幕后，可像原生 App 一样全屏打开。</p>
+            <div class="about-actions">
+              <button id="open-changelog-btn" type="button" class="btn btn-secondary btn-sm">查看更新日志</button>
+              <button id="install-pwa-btn" type="button" class="btn btn-primary btn-sm">添加到主屏幕</button>
+            </div>
+          </section>
         </div>
       </section>
+      <footer class="site-footer">
+        <span id="footer-space-name">奇奇怪怪小网站</span>
+        <span aria-hidden="true">·</span>
+        <button id="footer-version-btn" type="button" class="footer-version-btn">v10.0 · 更新日志</button>
+      </footer>
     </main>
 
     <!-- 手机端底部导航 -->
@@ -721,6 +753,39 @@
     </div>
   </div>
 
+  <!-- 弹窗：双人数据回顾海报 -->
+  <div id="annual-report-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="annual-report-title">
+    <div class="modal-backdrop" data-close-modal="annual-report-modal"></div>
+    <div class="modal-card modal-card-report">
+      <div class="modal-header">
+        <h3 id="annual-report-title">双人数据回顾海报</h3>
+        <button type="button" class="icon-close" data-close-modal="annual-report-modal" aria-label="关闭">&times;</button>
+      </div>
+      <div class="report-canvas-wrap">
+        <canvas id="annual-report-canvas" class="weekly-report-canvas"></canvas>
+      </div>
+      <div class="report-actions">
+        <button id="copy-annual-report-btn" type="button" class="btn btn-secondary btn-sm">复制文字版</button>
+        <button id="download-annual-report-btn" type="button" class="btn btn-primary btn-sm">保存海报图片</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 弹窗：版本更新日志 -->
+  <div id="changelog-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="changelog-modal-title">
+    <div class="modal-backdrop" data-close-modal="changelog-modal"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="changelog-modal-title">版本更新日志</h3>
+        <button type="button" class="icon-close" data-close-modal="changelog-modal" aria-label="关闭">&times;</button>
+      </div>
+      <div id="changelog-list" class="changelog-list"></div>
+      <div class="modal-actions" style="margin-top: 14px;">
+        <button type="button" class="btn btn-primary btn-sm" data-close-modal="changelog-modal">知道了</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 弹窗：照片大图预览 -->
   <div id="lightbox-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="照片详情">
     <div class="modal-backdrop" data-close-modal="lightbox-modal"></div>
@@ -738,7 +803,7 @@
   </div>
 
   <script src="supabase.min.js"></script>
-  <script src="config.js?v=9"></script>
-  <script src="app.js?v=9.2"></script>
+  <script src="config.js?v=10.0"></script>
+  <script src="app.js?v=10.0"></script>
 </body>
 </html>
