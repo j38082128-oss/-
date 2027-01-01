@@ -1778,39 +1778,63 @@
     };
   }
 
+  function getCurrentWeatherSlot() {
+    const d = new Date();
+    const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const half = d.getHours() < 12 ? 'AM' : 'PM'; // 每天固定早晚各刷新 1 次（最多 2 次/城市/天）
+    return `${dateStr}_${half}`;
+  }
+
+  function getWeatherCacheKey(cityName) {
+    const city = String(cityName || '').trim();
+    const amapKey = (cfg.AMAP_KEY || '').trim();
+    return `weather_v91_${amapKey ? 'amap' : 'om'}_${city}`;
+  }
+
+  function readCachedWeatherEntry(cityName) {
+    const city = String(cityName || '').trim();
+    if (!city) return null;
+    const cacheKey = getWeatherCacheKey(city);
+    const mem = state.weatherCache.get(cacheKey);
+    if (mem && mem.data && !mem.data.error) return mem;
+    try {
+      const stored = JSON.parse(localStorage.getItem(cacheKey) || 'null');
+      if (stored && stored.data && !stored.data.error) {
+        state.weatherCache.set(cacheKey, stored);
+        return stored;
+      }
+    } catch (_) {}
+    return null;
+  }
+
   async function fetchCityWeather(cityName, forceRefresh = false) {
     const city = String(cityName || '').trim();
     if (!city) return null;
     const amapKey = (cfg.AMAP_KEY || '').trim();
-    const cacheKey = `weather_v81_${amapKey ? 'amap' : 'om'}_${city}`;
+    const cacheKey = getWeatherCacheKey(city);
     const now = Date.now();
+    const currentSlot = getCurrentWeatherSlot();
+    const cached = readCachedWeatherEntry(city);
 
-    if (!forceRefresh) {
-      const mem = state.weatherCache.get(cacheKey);
-      if (mem && now - mem.ts < 20 * 60 * 1000) return mem.data;
-      try {
-        const stored = JSON.parse(localStorage.getItem(cacheKey) || 'null');
-        if (stored && now - stored.ts < 20 * 60 * 1000) {
-          state.weatherCache.set(cacheKey, stored);
-          return stored.data;
-        }
-      } catch (_) {}
+    // 同一半天时段（上午 00:00–11:59 或下午 12:00–23:59）内直接复用缓存，不消耗 API 额度
+    if (!forceRefresh && cached && cached.slot === currentSlot) {
+      return cached.data;
     }
 
     if (amapKey) {
       try {
         const amapData = await fetchAmapWeather(city, amapKey);
         if (amapData && !amapData.error) {
-          const entry = { ts: now, data: amapData };
+          const entry = { ts: now, slot: currentSlot, data: amapData };
           state.weatherCache.set(cacheKey, entry);
           try {
             localStorage.setItem(cacheKey, JSON.stringify(entry));
           } catch (_) {}
           return amapData;
         }
-        return amapData;
+        return cached?.data || amapData;
       } catch (_) {
-        return { error: '高德接口超时' };
+        return cached?.data || { error: '高德接口超时' };
       }
     }
 
@@ -1852,14 +1876,14 @@
         label: mapped.label,
         rain: mapped.rain
       };
-      const entry = { ts: now, data };
+      const entry = { ts: now, slot: currentSlot, data };
       state.weatherCache.set(cacheKey, entry);
       try {
         localStorage.setItem(cacheKey, JSON.stringify(entry));
       } catch (_) {}
       return data;
     } catch (_) {
-      return { error: '网络超时' };
+      return cached?.data || { error: '网络超时' };
     }
   }
 
@@ -1946,12 +1970,17 @@
     }
     state.lastWeatherKey = weatherKey;
 
-    grid.innerHTML = '';
-    grid.appendChild(renderWeatherTile(`${myName}（我）`, myCity, null, true));
-    grid.appendChild(renderWeatherTile(partnerName, partnerCity, null, false));
-    if (tipEl) tipEl.classList.add('hidden');
+    const myCached = myCity ? readCachedWeatherEntry(myCity)?.data || null : null;
+    const partnerCached = partnerCity ? readCachedWeatherEntry(partnerCity)?.data || null : null;
 
-    if (!myCity && !partnerCity) return;
+    grid.innerHTML = '';
+    grid.appendChild(renderWeatherTile(`${myName}（我）`, myCity, myCached, true));
+    grid.appendChild(renderWeatherTile(partnerName, partnerCity, partnerCached, false));
+
+    if (!myCity && !partnerCity) {
+      if (tipEl) tipEl.classList.add('hidden');
+      return;
+    }
 
     const [myWx, partnerWx] = await Promise.all([
       myCity ? fetchCityWeather(myCity, forceRefresh) : Promise.resolve(null),
