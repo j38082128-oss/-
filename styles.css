@@ -3642,3 +3642,50 @@ html[data-color-mode="dark"] .changelog-item {
     width: 100%;
   }
 }
+
+/* ==========================================================================
+   v10.1 核显/低功耗性能急救：静止 0% GPU 占用，保持通透液态玻璃观感
+   ========================================================================== */
+
+/* 关闭持续漂移的模糊极光球（最大 GPU 杀手），改用静态柔和光晕背景 */
+body::before,
+body::after {
+  display: none !important;
+  animation: none !important;
+  content: none !important;
+}
+
+body {
+  background-image:
+    radial-gradient(ellipse 680px 520px at 8% 8%, var(--glow-1) 0%, transparent 70%),
+    radial-gradient(ellipse 720px 540px at 92% 16%, var(--glow-2) 0%, transparent 72%),
+    radial-gradient(ellipse 680px 560px at 50% 94%, var(--glow-3) 0%, transparent 74%);
+  background-attachment: scroll;
+}
+
+/* 大面积卡片移除持续 backdrop-filter 重绘，用半透明多层高光模拟同样通透的玻璃质感 */
+.card,
+.hero-card,
+.modal-card,
+.lightbox-card,
+.boot-card,
+.back-to-top {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.topbar,
+.mobile-nav {
+  backdrop-filter: blur(10px) saturate(135%);
+  -webkit-backdrop-filter: blur(10px) saturate(135%);
+}
+
+html:not([data-color-mode="dark"]) .card,
+html:not([data-color-mode="dark"]) .hero-card {
+  background: linear-gradient(155deg, rgba(255, 253, 249, 0.86) 0%, rgba(252, 247, 240, 0.78) 100%);
+}
+
+html[data-color-mode="dark"] .card,
+html[data-color-mode="dark"] .hero-card {
+  background: linear-gradient(155deg, rgba(40, 36, 47, 0.86) 0%, rgba(24, 21, 29, 0.88) 100%);
+}

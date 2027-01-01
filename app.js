@@ -17,7 +17,7 @@
     : null;
 
   const BUCKET = cfg.STORAGE_BUCKET || 'couple-media';
-  const APP_VERSION = 'v10.0';
+  const APP_VERSION = 'v10.1';
   let deferredInstallPrompt = null;
 
   const CHANGELOG_ITEMS = [
