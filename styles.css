@@ -3689,3 +3689,26 @@ html[data-color-mode="dark"] .card,
 html[data-color-mode="dark"] .hero-card {
   background: linear-gradient(155deg, rgba(40, 36, 47, 0.86) 0%, rgba(24, 21, 29, 0.88) 100%);
 }
+
+/* ==========================================================================
+   v10.2 修复：iOS 主屏幕状态栏不遮挡 + 黑夜模式「在一起天数」卡片配色
+   ========================================================================== */
+
+.topbar {
+  padding-top: env(safe-area-inset-top);
+}
+
+html[data-color-mode="dark"] .together-center {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.03) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
+}
+
+html[data-color-mode="dark"] .together-center .days-label,
+html[data-color-mode="dark"] .together-center .days-unit {
+  color: var(--text-muted) !important;
+}
+
+html[data-color-mode="dark"] .together-center .days-number {
+  color: var(--primary) !important;
+}
