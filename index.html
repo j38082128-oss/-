@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-title" content="我们俩" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <title>我们的两个人</title>
-  <link rel="stylesheet" href="styles.css?v=10.2" />
+  <link rel="stylesheet" href="styles.css?v=10.3.1" />
 </head>
 <body>
   <!-- 断网提示条 -->
@@ -491,6 +491,29 @@
             </form>
           </section>
 
+          <section id="admin-partner-card" class="card hidden">
+            <h3>伴侣资料管理 <span class="admin-badge">管理员</span></h3>
+            <form id="partner-profile-form" class="form-stack">
+              <div class="avatar-upload-row">
+                <div id="settings-partner-avatar-preview" class="avatar avatar-lg"></div>
+                <div class="avatar-upload-controls">
+                  <label for="partner-avatar-file-input" class="btn btn-secondary btn-sm">更换TA的头像</label>
+                  <input id="partner-avatar-file-input" type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" />
+                  <span class="hint-text">自动压缩上传并实时同步</span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="settings-partner-nickname">TA的昵称</label>
+                <input id="settings-partner-nickname" type="text" maxlength="30" required />
+              </div>
+              <div class="field">
+                <label for="settings-partner-city">TA的所在城市</label>
+                <input id="settings-partner-city" type="text" maxlength="20" placeholder="例如：宁波、上海、北京" />
+              </div>
+              <button type="submit" class="btn btn-primary">保存TA的资料</button>
+            </form>
+          </section>
+
           <section class="card">
             <h3>共同空间设置</h3>
             <form id="couple-settings-form" class="form-stack">
@@ -532,7 +555,7 @@
             <h3>关于与版本</h3>
             <div class="version-meta-row">
               <span class="hint-text">当前版本</span>
-              <span id="settings-version-badge" class="version-badge">v10.2</span>
+              <span id="settings-version-badge" class="version-badge">v10.3.1</span>
             </div>
             <p class="hint-text">添加到手机主屏幕后，可像原生 App 一样全屏打开。</p>
             <div class="about-actions">
@@ -545,7 +568,7 @@
       <footer class="site-footer">
         <span id="footer-space-name">奇奇怪怪小网站</span>
         <span aria-hidden="true">·</span>
-        <button id="footer-version-btn" type="button" class="footer-version-btn">v10.2 · 更新日志</button>
+        <button id="footer-version-btn" type="button" class="footer-version-btn">v10.3.1 · 更新日志</button>
       </footer>
     </main>
 
@@ -804,6 +827,6 @@
 
   <script src="supabase.min.js"></script>
   <script src="config.js?v=10.0"></script>
-  <script src="app.js?v=10.2"></script>
+  <script src="app.js?v=10.3.1"></script>
 </body>
 </html>

@@ -17,10 +17,43 @@
     : null;
 
   const BUCKET = cfg.STORAGE_BUCKET || 'couple-media';
-  const APP_VERSION = 'v10.2';
+  const APP_VERSION = 'v10.3.1';
+  const ADMIN_USER_ID = 'e5bea047-5b09-48cd-b85e-f7527350ea12';
   let deferredInstallPrompt = null;
 
   const CHANGELOG_ITEMS = [
+    {
+      version: 'v10.3.1',
+      title: 'iPhone SE 按钮对齐与周报海报间距修复',
+      notes: [
+        '修复弹窗关闭 × 与切换周 < > 按钮在 iPhone SE 上变形拉扁/不对齐的问题',
+        '修复心情周报海报底部页脚文字贴住「周日」边框的问题',
+        '优化周报弹窗在 568px 小屏上的高度与滚动，保证底部保存按钮完整可见'
+      ]
+    },
+    {
+      version: 'v10.3',
+      title: '管理员修改伴侣资料与日志实时同步',
+      notes: [
+        '设置页新增「伴侣资料管理」（仅管理员可见），可直接替对方更换头像、昵称与所在城市',
+        '版本号与「更新日志」改为由当前版本动态同步显示，补全 v10.1～v10.3 更新记录'
+      ]
+    },
+    {
+      version: 'v10.2',
+      title: 'iPhone SE 状态栏与深色天数卡片修复',
+      notes: [
+        '修复 iOS 添加到主屏幕后顶部状态栏遮挡导航栏的问题',
+        '修复黑夜模式下「已经在一起天数」方框发白低对比度的问题'
+      ]
+    },
+    {
+      version: 'v10.1',
+      title: '低功耗 / 核显性能急救',
+      notes: [
+        '移除持续漂移的模糊极光球与大面积卡片冗余模糊，大幅降低 CPU/GPU 占用'
+      ]
+    },
     {
       version: 'v10.0',
       title: '双人回顾海报、PWA 主屏幕与版本号',
@@ -1348,7 +1381,7 @@
 
     const isDark = state.colorMode === 'dark';
     const W = 720;
-    const H = 1040;
+    const H = 1090;
     canvas.width = W;
     canvas.height = H;
     const ctx = canvas.getContext('2d');
@@ -1438,8 +1471,8 @@
 
     // 7 天双人心情明细行
     ctx.textAlign = 'left';
-    let y = 348;
-    const rowH = 82;
+    let y = 344;
+    const rowH = 78;
     const rowGap = 10;
     data.rows.forEach((row) => {
       roundRectPath(ctx, 64, y, W - 128, rowH, 18);
@@ -1480,7 +1513,7 @@
     ctx.textAlign = 'center';
     ctx.fillStyle = textMuted;
     ctx.font = `400 16px ${fontFamily}`;
-    ctx.fillText('只属于我们两个人的安静角落 · mrche.bond', W / 2, H - 56);
+    ctx.fillText(`只属于我们两个人的安静角落 · mrche.bond · ${APP_VERSION}`, W / 2, H - 62);
   }
 
   function buildWeeklyReportText() {
@@ -2548,6 +2581,20 @@
     $('settings-start-date').value = state.couple.start_date || todayIsoDate();
     $('settings-theme').value = state.couple.theme || 'cream';
     $('settings-user-email').textContent = state.user.email || '-';
+
+    const adminCard = $('admin-partner-card');
+    if (adminCard) {
+      const isAdmin = state.user.id === ADMIN_USER_ID;
+      const partnerProfile = state.profiles.find((p) => p.id !== state.user.id) || null;
+      if (isAdmin && partnerProfile) {
+        adminCard.classList.remove('hidden');
+        renderAvatarElement($('settings-partner-avatar-preview'), partnerProfile, 'TA');
+        if ($('settings-partner-nickname')) $('settings-partner-nickname').value = partnerProfile.nickname || '';
+        if ($('settings-partner-city')) $('settings-partner-city').value = partnerProfile.city_name || '';
+      } else {
+        adminCard.classList.add('hidden');
+      }
+    }
   }
 
   // =========================================================================
@@ -3451,6 +3498,67 @@
       await refreshSection('profiles');
     });
 
+    $('partner-avatar-file-input')?.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file || !supabaseClient || state.user?.id !== ADMIN_USER_ID) return;
+      const partnerProfile = state.profiles.find((p) => p.id !== state.user.id);
+      if (!partnerProfile) return;
+      try {
+        showToast('正在更新TA的头像...', 'info');
+        const compressed = await compressImage(file, 600, 0.85);
+        const path = `${state.coupleId}/avatars/${partnerProfile.id}_${Date.now()}.jpg`;
+        const { error: uploadErr } = await supabaseClient.storage
+          .from(BUCKET)
+          .upload(path, compressed, { contentType: 'image/jpeg', upsert: false });
+        if (uploadErr) throw uploadErr;
+
+        const { error: updateErr } = await supabaseClient
+          .from('profiles')
+          .update({ avatar_path: path })
+          .eq('id', partnerProfile.id);
+        if (updateErr) {
+          throw new Error(updateErr.message?.includes('row-level security')
+            ? '请先在 Supabase 运行 supabase_add_admin_edit.sql 开启管理员权限'
+            : updateErr.message);
+        }
+
+        if (partnerProfile.avatar_path) {
+          await supabaseClient.storage.from(BUCKET).remove([partnerProfile.avatar_path]);
+        }
+        showToast('TA的头像已更新', 'success');
+        await refreshSection('profiles');
+      } catch (err) {
+        showToast('更新TA头像失败：' + (err.message || '未知错误'), 'error');
+      } finally {
+        e.target.value = '';
+      }
+    });
+
+    $('partner-profile-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (state.user?.id !== ADMIN_USER_ID) return;
+      const partnerProfile = state.profiles.find((p) => p.id !== state.user.id);
+      if (!partnerProfile) return;
+      const nickname = ($('settings-partner-nickname')?.value || '').trim();
+      const cityName = ($('settings-partner-city')?.value || '').trim();
+      if (!nickname) return;
+      const payload = { nickname };
+      if ($('settings-partner-city')) payload.city_name = cityName;
+      const { error } = await supabaseClient
+        .from('profiles')
+        .update(payload)
+        .eq('id', partnerProfile.id);
+      if (error) {
+        const msg = error.message?.includes('row-level security')
+          ? '请先在 Supabase 运行 supabase_add_admin_edit.sql 开启管理员权限'
+          : error.message;
+        showToast('保存TA资料失败：' + msg, 'error');
+        return;
+      }
+      showToast('TA的资料已保存并实时同步', 'success');
+      await refreshSection('profiles');
+    });
+
     $('couple-settings-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const name = $('settings-space-name').value.trim();
@@ -3574,6 +3682,8 @@
       savedMode = localStorage.getItem('couple_color_mode') || 'light';
     } catch (_) {}
     applyColorMode(savedMode);
+    if ($('settings-version-badge')) $('settings-version-badge').textContent = APP_VERSION;
+    if ($('footer-version-btn')) $('footer-version-btn').textContent = `${APP_VERSION} · 更新日志`;
     bindEvents();
 
     if (!navigator.onLine) {
