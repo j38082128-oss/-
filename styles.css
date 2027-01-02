@@ -5142,3 +5142,256 @@ select:focus {
     width: 100%;
   }
 }
+
+/* === v12.0 CRISP BORDERS, TELEGRAM NAV & SE PERFORMANCE === */
+
+/* 1. Stronger, unmistakable boundary tokens for BOTH Light & Dark modes */
+:root,
+[data-color-mode="light"] {
+  --dr-bg: #EDE5DF;
+  --dr-card: #FFFFFF;
+  --dr-card-sub: #F4EEEA;
+  --dr-border: rgba(44, 34, 41, 0.16);
+  --dr-border-strong: rgba(44, 34, 41, 0.26);
+  --dr-nav: #FAF6F3;
+  --dr-topbar: #EDE5DF;
+  --dr-hero-border: rgba(184, 94, 118, 0.28);
+}
+
+[data-color-mode="dark"] {
+  --dr-bg: #0E0B15;
+  --dr-card: #1D1727;
+  --dr-card-sub: #271F33;
+  --dr-border: rgba(255, 255, 255, 0.15);
+  --dr-border-strong: rgba(255, 255, 255, 0.24);
+  --dr-nav: #161120;
+  --dr-topbar: #0E0B15;
+  --dr-hero-border: rgba(231, 197, 141, 0.24);
+}
+
+/* 2. Crisp borders everywhere + zero heavy shadows (SE-friendly) */
+.card,
+.stat-tile,
+.dr-dual-card,
+.dr-stat-card,
+.next-anniversary-card,
+.review-banner-card,
+.login-card,
+.modal-card {
+  border: 1px solid var(--dr-border) !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.dr-hero {
+  border: 1px solid var(--dr-hero-border) !important;
+  box-shadow: none !important;
+}
+
+.topbar {
+  background: var(--dr-topbar) !important;
+  border-bottom: 1px solid var(--dr-border-strong) !important;
+  box-shadow: none !important;
+}
+
+/* Nested boxes inside cards: clear secondary surface + visible hairline border */
+.mood-checkin-box,
+.mood-day-detail,
+.daily-qa-question,
+.daily-qa-answer-card,
+.avatar-gen-box,
+.weather-tip,
+.recent-memories-card .recent-memory-item {
+  border: 1px solid var(--dr-border) !important;
+  box-shadow: none !important;
+}
+
+/* Fix mood-day-detail padding & inner card borders */
+.mood-day-detail {
+  padding: 12px !important;
+  border-radius: 14px !important;
+  margin-top: 12px !important;
+}
+
+.mood-detail-head,
+.mood-day-detail-head {
+  padding: 0 2px 8px !important;
+  margin-bottom: 8px !important;
+  border-bottom: 1px solid var(--dr-border) !important;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mood-detail-item,
+.mood-entry {
+  border: 1px solid var(--dr-border) !important;
+  border-radius: 12px !important;
+  padding: 10px 12px !important;
+  background: var(--dr-card) !important;
+}
+
+/* Crisp mood calendar grid cells */
+.mood-day {
+  border: 1px solid transparent;
+  border-radius: 10px;
+}
+
+.mood-day.is-today {
+  border: 1.5px solid var(--dr-rose) !important;
+  box-shadow: none !important;
+}
+
+.mood-day.is-selected {
+  background: var(--dr-rose-soft) !important;
+  border: 1.5px solid var(--dr-rose) !important;
+}
+
+/* Crisp recent diary dividers */
+#home-recent-diaries .recent-item {
+  border-bottom: 1px solid var(--dr-border) !important;
+  padding: 12px 2px !important;
+}
+
+#home-recent-diaries .recent-item:last-child {
+  border-bottom: none !important;
+}
+
+/* Crisp pills, inputs & secondary buttons */
+.pill,
+.btn-secondary,
+.btn-export-report,
+.topbar-icon-btn,
+.mood-stats-pill,
+.dr-partner-chip,
+.dr-miss-btn {
+  border-width: 1px !important;
+  border-style: solid !important;
+  border-color: var(--dr-border-strong) !important;
+}
+
+input,
+textarea,
+select {
+  border: 1px solid var(--dr-border-strong) !important;
+  box-shadow: none !important;
+}
+
+/* 3. Performance overhaul for iPhone SE 1 & low-power devices */
+#home-mood-section,
+#home-daily-qa-section,
+.review-banner-card,
+.home-recent-grid {
+  content-visibility: auto;
+  contain-intrinsic-size: 0 320px;
+}
+
+/* Kill unnecessary transition/animation bloat */
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* 4. Telegram-style Bottom Navigation Bar (edge-to-edge, clean icon pill) */
+.tg-bottom-nav {
+  display: none;
+  position: fixed !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 100% !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  z-index: 40;
+  padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px)) !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0 !important;
+  background: var(--dr-nav) !important;
+  border: none !important;
+  border-top: 1px solid var(--dr-border-strong) !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.tg-bottom-nav .nav-btn {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 3px !important;
+  padding: 2px 0 !important;
+  margin: 0 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--dr-text-muted) !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  line-height: 1.15 !important;
+  min-width: 0;
+  box-shadow: none !important;
+}
+
+.tg-bottom-nav .tg-icon-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 28px;
+  border-radius: 999px;
+  background: transparent;
+  transition: background-color 0.14s ease;
+}
+
+.tg-bottom-nav .nav-icon {
+  width: 21px;
+  height: 21px;
+  flex-shrink: 0;
+}
+
+.tg-bottom-nav .nav-label {
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.tg-bottom-nav .nav-btn.active {
+  color: var(--dr-rose) !important;
+  font-weight: 600 !important;
+}
+
+.tg-bottom-nav .nav-btn.active .tg-icon-pill {
+  background: var(--dr-rose-soft) !important;
+}
+
+.tg-bottom-nav .nav-btn:active .tg-icon-pill {
+  transform: scale(0.92);
+}
+
+/* Back-to-top button crisp border + safer position above Telegram nav */
+.back-to-top {
+  bottom: calc(74px + env(safe-area-inset-bottom, 0px)) !important;
+  right: 12px !important;
+  width: 34px !important;
+  height: 34px !important;
+  background: var(--dr-card) !important;
+  border: 1px solid var(--dr-border-strong) !important;
+  color: var(--dr-text) !important;
+  box-shadow: none !important;
+  opacity: 0.92;
+}
+
+/* Responsive nav display */
+@media (max-width: 859px) {
+  .desktop-nav { display: none !important; }
+  .tg-bottom-nav { display: grid !important; }
+  .main-content {
+    padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+
+@media (min-width: 860px) {
+  .tg-bottom-nav { display: none !important; }
+  .desktop-nav { display: flex !important; gap: 6px; }
+}

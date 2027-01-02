@@ -17,11 +17,22 @@
     : null;
 
   const BUCKET = cfg.STORAGE_BUCKET || 'couple-media';
-  const APP_VERSION = 'v11.3';
+  const APP_VERSION = 'v12.0';
   const ADMIN_USER_ID = 'e5bea047-5b09-48cd-b85e-f7527350ea12';
   let deferredInstallPrompt = null;
 
   const CHANGELOG_ITEMS = [
+    {
+      version: 'v12.0',
+      releasedAt: '2027-01-02 20:35:45',
+      title: '清晰边界重绘、Telegram 风格底栏与 SE 极速性能版',
+      notes: [
+        '全面强化浅色/深色双模式下的卡片、嵌套块、日历格与列表分隔线边界，彻底告别“融成一片”',
+        '重构底部导航为 Telegram 风格全宽贴底栏（去掉旧胶囊圆角遗留，改为图标柔和胶囊高亮）',
+        '主页首屏外卡片开启 content-visibility 懒渲染并精简阴影模糊，老款 iPhone SE 更省电丝滑',
+        '修复心情打卡详情内边距贴边、输入框提示文字截断与返回顶部按钮遮挡问题'
+      ]
+    },
     {
       version: 'v11.3',
       releasedAt: '2027-01-02 17:17:16',

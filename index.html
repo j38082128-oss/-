@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-title" content="我们俩" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <title>我们的两个人</title>
-  <link rel="stylesheet" href="styles.css?v=11.3" />
+  <link rel="stylesheet" href="styles.css?v=12.0" />
 </head>
 <body>
   <!-- 断网提示条 -->
@@ -291,7 +291,7 @@
             <div id="mood-picker" class="mood-picker" role="radiogroup" aria-label="选择心情"></div>
 
             <form id="mood-form" class="mood-form">
-              <input id="mood-note-input" type="text" maxlength="80" placeholder="写一句此刻的小心情或想说的话（可选）..." />
+              <input id="mood-note-input" type="text" maxlength="80" placeholder="写一句此刻的小心情（可选）..." />
               <button id="mood-submit-btn" type="submit" class="btn btn-primary btn-sm">今日打卡</button>
             </form>
           </div>
@@ -681,7 +681,7 @@
             <h3>关于与版本</h3>
             <div class="version-meta-row">
               <span class="hint-text">当前版本</span>
-              <span id="settings-version-badge" class="version-badge">v11.3</span>
+              <span id="settings-version-badge" class="version-badge">v12.0</span>
             </div>
             <p class="hint-text">添加到手机主屏幕后，可像原生 App 一样全屏打开。</p>
             <div class="about-actions">
@@ -694,51 +694,56 @@
       <footer class="site-footer">
         <span id="footer-space-name">奇奇怪怪小网站</span>
         <span aria-hidden="true">·</span>
-        <button id="footer-version-btn" type="button" class="footer-version-btn">v11.3 · 更新日志</button>
+        <button id="footer-version-btn" type="button" class="footer-version-btn">v12.0 · 更新日志</button>
       </footer>
     </main>
 
     <!-- 手机端底部导航 -->
-    <nav class="mobile-nav dr-bottom-nav" aria-label="移动端主导航">
+    <nav class="mobile-nav tg-bottom-nav" aria-label="移动端主导航">
       <button class="nav-btn active" data-tab="home" data-nav-group="home">
-        <span class="nav-indicator" aria-hidden="true"></span>
-        <svg class="nav-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M12 3.2L3 10.6v9.6a1 1 0 0 0 1 1h5.5v-6h5v6H20a1 1 0 0 0 1-1v-9.6L12 3.2z" />
-        </svg>
+        <span class="tg-icon-pill">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 3.2L3 10.6v9.6a1 1 0 0 0 1 1h5.5v-6h5v6H20a1 1 0 0 0 1-1v-9.6L12 3.2z" />
+          </svg>
+        </span>
         <span class="nav-label">首页</span>
       </button>
       <button class="nav-btn" data-tab="diaries" data-nav-group="mood">
-        <span class="nav-indicator" aria-hidden="true"></span>
-        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
-        </svg>
+        <span class="tg-icon-pill">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+          </svg>
+        </span>
         <span class="nav-label">心情</span>
       </button>
       <button class="nav-btn" data-tab="calendar" data-nav-group="data">
-        <span class="nav-indicator" aria-hidden="true"></span>
-        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M4 20h16" />
-          <path d="M7 16v-5" />
-          <path d="M12 16V6" />
-          <path d="M17 16v-8" />
-        </svg>
+        <span class="tg-icon-pill">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 20h16" />
+            <path d="M7 16v-5" />
+            <path d="M12 16V6" />
+            <path d="M17 16v-8" />
+          </svg>
+        </span>
         <span class="nav-label">数据</span>
       </button>
       <button class="nav-btn" data-tab="memories" data-nav-group="memories">
-        <span class="nav-indicator" aria-hidden="true"></span>
-        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="3" y="4" width="18" height="16" rx="2.5" />
-          <circle cx="8.5" cy="9.5" r="1.5" />
-          <path d="M21 16l-4.5-4.5L11 17l-2.5-2.5L3 19" />
-        </svg>
+        <span class="tg-icon-pill">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="16" rx="2.5" />
+            <circle cx="8.5" cy="9.5" r="1.5" />
+            <path d="M21 16l-4.5-4.5L11 17l-2.5-2.5L3 19" />
+          </svg>
+        </span>
         <span class="nav-label">照片</span>
       </button>
       <button class="nav-btn" data-tab="settings" data-nav-group="settings">
-        <span class="nav-indicator" aria-hidden="true"></span>
-        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="12" cy="8" r="4" />
-          <path d="M4 20c1.6-3.8 4.8-5.5 8-5.5s6.4 1.7 8 5.5" />
-        </svg>
+        <span class="tg-icon-pill">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="8" r="4" />
+            <path d="M4 20c1.6-3.8 4.8-5.5 8-5.5s6.4 1.7 8 5.5" />
+          </svg>
+        </span>
         <span class="nav-label">我的</span>
       </button>
     </nav>
@@ -987,6 +992,6 @@
 
   <script src="supabase.min.js"></script>
   <script src="config.js?v=10.0"></script>
-  <script src="app.js?v=11.3"></script>
+  <script src="app.js?v=12.0"></script>
 </body>
 </html>
