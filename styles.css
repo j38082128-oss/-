@@ -5395,3 +5395,202 @@ select {
   .tg-bottom-nav { display: none !important; }
   .desktop-nav { display: flex !important; gap: 6px; }
 }
+
+/* === v12.1 REFINED DEPTH & EXACT COMPONENT BORDERS === */
+
+/* Light Mode: warm elevated cards with crisp hairline border + subtle static shadow */
+:root,
+[data-color-mode="light"] {
+  --dr-bg: #EAE1DA;
+  --dr-card: #FFFFFF;
+  --dr-card-sub: #F6F1ED;
+  --dr-border: rgba(44, 34, 41, 0.14);
+  --dr-border-strong: rgba(44, 34, 41, 0.22);
+  --dr-shadow: 0 2px 10px rgba(56, 38, 48, 0.06), 0 1px 2px rgba(56, 38, 48, 0.04);
+  --dr-shadow-sm: 0 1px 4px rgba(56, 38, 48, 0.05);
+}
+
+/* Dark Mode: rich layered velvet purple with crisp highlight border + subtle depth */
+[data-color-mode="dark"] {
+  --dr-bg: #0D0A14;
+  --dr-card: #1E1729;
+  --dr-card-sub: #292036;
+  --dr-border: rgba(255, 255, 255, 0.14);
+  --dr-border-strong: rgba(255, 255, 255, 0.22);
+  --dr-shadow: 0 6px 18px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --dr-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.24);
+}
+
+/* Apply refined depth & crisp border to main cards (static shadow = SE friendly!) */
+.card,
+.dr-dual-card,
+.dr-stat-card,
+.next-anniversary-card,
+.review-banner-card,
+.login-card,
+.modal-card {
+  border: 1px solid var(--dr-border) !important;
+  box-shadow: var(--dr-shadow) !important;
+}
+
+.dr-hero {
+  border: 1px solid var(--dr-hero-border) !important;
+  box-shadow: var(--dr-shadow) !important;
+}
+
+/* EXACT class fix: Mood calendar day cells (.mood-day-cell) */
+.mood-calendar-grid {
+  gap: 5px !important;
+}
+
+.mood-day-cell {
+  background: var(--dr-card-sub) !important;
+  border: 1px solid var(--dr-border) !important;
+  border-radius: 11px !important;
+  padding: 5px 2px 4px !important;
+  min-height: 48px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 2px !important;
+  box-shadow: none !important;
+}
+
+.mood-day-cell.empty {
+  background: transparent !important;
+  border-color: transparent !important;
+  min-height: 48px !important;
+}
+
+.mood-day-cell .mood-day-num {
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  color: var(--dr-text) !important;
+  line-height: 1.2 !important;
+}
+
+.mood-day-cell.is-today {
+  border: 1.5px solid var(--dr-rose) !important;
+  background: var(--dr-rose-soft) !important;
+}
+
+.mood-day-cell.is-selected {
+  border: 1.5px solid var(--dr-gold) !important;
+  background: var(--dr-gold-soft) !important;
+  box-shadow: var(--dr-shadow-sm) !important;
+}
+
+.mood-day-cell.has-mood {
+  background: var(--dr-card) !important;
+  border-color: var(--dr-border-strong) !important;
+}
+
+.mood-day-emojis {
+  font-size: 11px !important;
+  line-height: 1 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+}
+
+/* Mood detail panel inside calendar */
+.mood-day-detail {
+  background: var(--dr-card-sub) !important;
+  border: 1px solid var(--dr-border-strong) !important;
+  border-radius: 14px !important;
+  padding: 12px !important;
+  margin-top: 12px !important;
+}
+
+.mood-detail-item {
+  background: var(--dr-card) !important;
+  border: 1px solid var(--dr-border) !important;
+  border-radius: 12px !important;
+  padding: 10px 12px !important;
+  margin-top: 8px !important;
+  box-shadow: var(--dr-shadow-sm) !important;
+}
+
+/* EXACT class fix: Daily QA boxes & history items */
+.daily-qa-box {
+  background: var(--dr-card-sub) !important;
+  border: 1px solid var(--dr-border-strong) !important;
+  border-radius: 14px !important;
+  padding: 12px 14px !important;
+  margin-bottom: 10px !important;
+  box-shadow: var(--dr-shadow-sm) !important;
+}
+
+.daily-qa-box.locked {
+  border-style: dashed !important;
+  border-color: var(--dr-rose-border) !important;
+  background: var(--dr-rose-soft) !important;
+}
+
+#daily-qa-history {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--dr-border-strong);
+}
+
+.daily-qa-hist-item {
+  background: var(--dr-card-sub) !important;
+  border: 1px solid var(--dr-border) !important;
+  border-radius: 14px !important;
+  padding: 12px 14px !important;
+  box-shadow: var(--dr-shadow-sm) !important;
+}
+
+.daily-qa-hist-q {
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  color: var(--dr-text) !important;
+  margin-bottom: 6px !important;
+  padding-bottom: 6px !important;
+  border-bottom: 1px solid var(--dr-border) !important;
+  line-height: 1.45 !important;
+}
+
+.daily-qa-hist-a {
+  font-size: 13px !important;
+  color: var(--dr-text-sub) !important;
+  line-height: 1.5 !important;
+  margin-top: 4px !important;
+}
+
+.daily-qa-hist-a strong {
+  color: var(--dr-text) !important;
+}
+
+/* Recent diaries crisp card separation */
+#home-recent-diaries .recent-item {
+  background: var(--dr-card-sub) !important;
+  border: 1px solid var(--dr-border) !important;
+  border-radius: 14px !important;
+  padding: 12px 14px !important;
+  margin-bottom: 8px !important;
+  box-shadow: var(--dr-shadow-sm) !important;
+}
+
+#home-recent-diaries .recent-item:last-child {
+  margin-bottom: 0 !important;
+}
+
+/* Subtle top elevation on Telegram bottom bar */
+.tg-bottom-nav {
+  box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.06) !important;
+}
+
+[data-color-mode="dark"] .tg-bottom-nav {
+  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.32) !important;
+}
+
+/* Back-to-top crisp shadow */
+.back-to-top {
+  box-shadow: var(--dr-shadow-sm) !important;
+}

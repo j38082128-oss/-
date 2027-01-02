@@ -17,11 +17,21 @@
     : null;
 
   const BUCKET = cfg.STORAGE_BUCKET || 'couple-media';
-  const APP_VERSION = 'v12.0';
+  const APP_VERSION = 'v12.1';
   const ADMIN_USER_ID = 'e5bea047-5b09-48cd-b85e-f7527350ea12';
   let deferredInstallPrompt = null;
 
   const CHANGELOG_ITEMS = [
+    {
+      version: 'v12.1',
+      releasedAt: '2027-01-02 21:10:33',
+      title: '精准修复日历格、每日一题历史卡片边界与轻盈质感阴影',
+      notes: [
+        '修正心情日历单元格（.mood-day-cell）样式，每个日期都有清晰的浅底与细边框，不再是漂浮数字',
+        '重构每日一题历史记录（.daily-qa-hist-item）为精致独立小卡片，层次分明',
+        '恢复轻量静态环境阴影（零动画、零 GPU 负担），搭配高质感双模式细边框找回高级立体感'
+      ]
+    },
     {
       version: 'v12.0',
       releasedAt: '2027-01-02 20:35:45',
