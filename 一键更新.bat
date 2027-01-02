@@ -2,10 +2,10 @@
 chcp 65001 >nul
 cd /d "%~dp0"
 
-echo 正在查找下载目录里最新的网站更新包...
+echo 正在查找 D:\_up_\新建 里最新的网站更新包...
 powershell -NoProfile -ExecutionPolicy Bypass -Command ^
-  "$zip = Get-ChildItem -Path \"$env:USERPROFILE\Downloads\" -Filter 'our-two-website*.zip' | Sort-Object LastWriteTime -Descending | Select-Object -First 1; " ^
-  "if (-not $zip) { Write-Host '没在 Downloads 里找到 our-two-website*.zip' -ForegroundColor Red; exit 1 }; " ^
+  "$zip = Get-ChildItem -Path 'D:\_up_\新建' -Filter 'our-two-website*.zip' | Sort-Object LastWriteTime -Descending | Select-Object -First 1; " ^
+  "if (-not $zip) { Write-Host '没在 D:\_up_\新建 里找到 our-two-website*.zip' -ForegroundColor Red; exit 1 }; " ^
   "Write-Host ('找到更新包: ' + $zip.Name) -ForegroundColor Cyan; " ^
   "$tmp = Join-Path $env:TEMP ('couple_upd_' + [guid]::NewGuid().ToString('N')); " ^
   "Expand-Archive -Path $zip.FullName -DestinationPath $tmp -Force; " ^
