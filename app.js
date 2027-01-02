@@ -17,11 +17,20 @@
     : null;
 
   const BUCKET = cfg.STORAGE_BUCKET || 'couple-media';
-  const APP_VERSION = 'v11.1';
+  const APP_VERSION = 'v11.2';
   const ADMIN_USER_ID = 'e5bea047-5b09-48cd-b85e-f7527350ea12';
   let deferredInstallPrompt = null;
 
   const CHANGELOG_ITEMS = [
+    {
+      version: 'v11.2',
+      title: '日间模式全面修复、顶栏一键切换与 SE 小屏精修',
+      notes: [
+        '修复日间模式下主视觉卡片、底栏仍为黑色及天气/寄语卡片白字看不清的问题，建立完整日夜双模式色板',
+        '顶栏新增日间/暗夜模式一键切换按钮（手机端与电脑端均可随时点击）',
+        '修复主视觉弯月在窄屏被裁切的问题，优化 iPhone SE（320px）顶栏、伴侣胶囊与并列卡片间距'
+      ]
+    },
     {
       version: 'v11.1',
       title: '严格对齐 Dark Romantic 效果图排版与间距',

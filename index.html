@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-title" content="我们俩" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <title>我们的两个人</title>
-  <link rel="stylesheet" href="styles.css?v=11.1" />
+  <link rel="stylesheet" href="styles.css?v=11.2" />
 </head>
 <body>
   <!-- 断网提示条 -->
@@ -88,7 +88,7 @@
             <span id="topbar-avatar-me" class="mini-avatar"></span>
             <span id="topbar-avatar-partner" class="mini-avatar mini-avatar-overlap"></span>
           </button>
-          <button id="color-mode-toggle" type="button" class="topbar-icon-btn sr-only-mobile" aria-label="切换深浅色模式" title="切换深浅色模式">
+          <button id="color-mode-toggle" type="button" class="topbar-icon-btn mode-icon-btn" aria-label="切换深浅色模式" title="切换深浅色模式">
             <span id="color-mode-icon" aria-hidden="true">☀️</span>
             <span id="color-mode-text" class="sr-only">浅色</span>
           </button>
@@ -112,21 +112,18 @@
       <section id="tab-home" class="tab-panel active">
         <div class="hero-card dr-hero">
           <div class="hero-night-decor" aria-hidden="true">
-            <svg viewBox="0 0 360 190" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
-              <!-- Crescent moon on left -->
-              <path d="M58 34c-11.5 1.8-20.3 11.7-20.3 23.7 0 13.3 10.8 24.1 24.1 24.1 6.7 0 12.8-2.8 17.2-7.2-3.4 9.2-12.3 15.8-22.8 15.8-13.5 0-24.4-10.9-24.4-24.4 0-12.6 9.5-23 21.8-24.3 1.5-.1 3 .0 4.4.3z" fill="#E7C58D" opacity="0.55"/>
-              <!-- Scattered champagne stars -->
-              <path d="M312 36l2 5.6 5.6 2-5.6 2-2 5.6-2-5.6-5.6-2 5.6-2 2-5.6z" fill="#E7C58D" opacity="0.55"/>
-              <path d="M98 28l1.2 3.2 3.2 1.2-3.2 1.2L98 36.8l-1.2-3.2-3.2-1.2 3.2-1.2L98 28z" fill="#E7C58D" opacity="0.38"/>
-              <path d="M268 88l1.1 2.9 2.9 1.1-2.9 1.1-1.1 2.9-1.1-2.9-2.9-1.1 2.9-1.1 1.1-2.9z" fill="#E7C58D" opacity="0.32"/>
-              <circle cx="88" cy="112" r="1.3" fill="#E7C58D" opacity="0.32"/>
-              <circle cx="118" cy="64" r="1.1" fill="#E7C58D" opacity="0.28"/>
-              <circle cx="244" cy="28" r="1.4" fill="#E7C58D" opacity="0.32"/>
-              <circle cx="292" cy="116" r="1.2" fill="#E7C58D" opacity="0.26"/>
-              <circle cx="332" cy="78" r="1" fill="#E7C58D" opacity="0.24"/>
-              <circle cx="44" cy="138" r="1" fill="#E7C58D" opacity="0.22"/>
-              <circle cx="220" cy="154" r="1.1" fill="#E7C58D" opacity="0.2"/>
-              <circle cx="142" cy="148" r="0.9" fill="#E7C58D" opacity="0.2"/>
+            <svg class="hero-moon-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M40 12c-9.8 1.5-17.2 9.9-17.2 20.1 0 11.3 9.2 20.4 20.4 20.4 5.7 0 10.9-2.4 14.6-6.1-2.9 7.8-10.4 13.4-19.3 13.4-11.4 0-20.7-9.2-20.7-20.7 0-10.7 8.1-19.5 18.5-20.6 1.3-.1 2.5 0 3.7.2z" fill="currentColor"/>
+            </svg>
+            <svg class="hero-stars-svg" viewBox="0 0 220 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M188 18l1.8 5 5 1.8-5 1.8-1.8 5-1.8-5-5-1.8 5-1.8 1.8-5z" fill="currentColor" opacity="0.65"/>
+              <path d="M36 22l1.1 3 3 1.1-3 1.1-1.1 3-1.1-3-3-1.1 3-1.1 1.1-3z" fill="currentColor" opacity="0.45"/>
+              <path d="M158 72l1 2.8 2.8 1-2.8 1-1 2.8-1-2.8-2.8-1 2.8-1 1-2.8z" fill="currentColor" opacity="0.38"/>
+              <circle cx="132" cy="24" r="1.4" fill="currentColor" opacity="0.42"/>
+              <circle cx="72" cy="14" r="1.1" fill="currentColor" opacity="0.32"/>
+              <circle cx="196" cy="64" r="1.2" fill="currentColor" opacity="0.34"/>
+              <circle cx="176" cy="96" r="1" fill="currentColor" opacity="0.28"/>
+              <circle cx="48" cy="88" r="1.2" fill="currentColor" opacity="0.28"/>
             </svg>
           </div>
 
@@ -657,7 +654,7 @@
             <h3>关于与版本</h3>
             <div class="version-meta-row">
               <span class="hint-text">当前版本</span>
-              <span id="settings-version-badge" class="version-badge">v11.1</span>
+              <span id="settings-version-badge" class="version-badge">v11.2</span>
             </div>
             <p class="hint-text">添加到手机主屏幕后，可像原生 App 一样全屏打开。</p>
             <div class="about-actions">
@@ -670,7 +667,7 @@
       <footer class="site-footer">
         <span id="footer-space-name">奇奇怪怪小网站</span>
         <span aria-hidden="true">·</span>
-        <button id="footer-version-btn" type="button" class="footer-version-btn">v11.1 · 更新日志</button>
+        <button id="footer-version-btn" type="button" class="footer-version-btn">v11.2 · 更新日志</button>
       </footer>
     </main>
 
@@ -963,6 +960,6 @@
 
   <script src="supabase.min.js"></script>
   <script src="config.js?v=10.0"></script>
-  <script src="app.js?v=11.1"></script>
+  <script src="app.js?v=11.2"></script>
 </body>
 </html>
