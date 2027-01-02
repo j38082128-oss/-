@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-title" content="我们俩" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <title>我们的两个人</title>
-  <link rel="stylesheet" href="styles.css?v=11.2" />
+  <link rel="stylesheet" href="styles.css?v=11.3" />
 </head>
 <body>
   <!-- 断网提示条 -->
@@ -127,9 +127,10 @@
             </svg>
           </div>
 
-          <div class="dr-hero-days-row">
+          <div id="home-days-loading" class="dr-hero-loading">美好正在酝酿中...</div>
+          <div id="home-days-row" class="dr-hero-days-row hidden">
             <span class="dr-hero-prefix">相伴</span>
-            <span id="home-days-count" class="dr-hero-number">0</span>
+            <span id="home-days-count" class="dr-hero-number">—</span>
             <span class="dr-hero-unit">天</span>
           </div>
 
@@ -573,10 +574,23 @@
               <div class="avatar-upload-row">
                 <div id="settings-avatar-preview" class="avatar avatar-lg"></div>
                 <div class="avatar-upload-controls">
-                  <label for="avatar-file-input" class="btn btn-secondary btn-sm">更换头像</label>
+                  <label for="avatar-file-input" class="btn btn-secondary btn-sm">上传照片头像</label>
                   <input id="avatar-file-input" type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" />
-                  <span class="hint-text">自动压缩上传至私有存储</span>
+                  <span class="hint-text">或用下方单字生成专属头像</span>
                 </div>
+              </div>
+              <div class="avatar-gen-box">
+                <div class="avatar-gen-row">
+                  <input id="avatar-char-input" type="text" maxlength="2" class="avatar-char-input" placeholder="字" aria-label="输入头像单字" />
+                  <div id="avatar-color-swatches" class="avatar-swatches" role="radiogroup" aria-label="选择头像底色">
+                    <button type="button" class="avatar-swatch active" data-avatar-palette="rose" aria-label="玫瑰粉" title="玫瑰粉"></button>
+                    <button type="button" class="avatar-swatch" data-avatar-palette="gold" aria-label="香槟金" title="香槟金"></button>
+                    <button type="button" class="avatar-swatch" data-avatar-palette="plum" aria-label="暮夜紫" title="暮夜紫"></button>
+                    <button type="button" class="avatar-swatch" data-avatar-palette="slate" aria-label="雾霾蓝" title="雾霾蓝"></button>
+                  </div>
+                  <button id="generate-avatar-btn" type="button" class="btn btn-primary btn-sm">生成头像</button>
+                </div>
+                <span class="hint-text">留空将自动取昵称第一个字，点击生成后实时同步</span>
               </div>
               <div class="field">
                 <label for="settings-nickname">我的昵称</label>
@@ -596,10 +610,23 @@
               <div class="avatar-upload-row">
                 <div id="settings-partner-avatar-preview" class="avatar avatar-lg"></div>
                 <div class="avatar-upload-controls">
-                  <label for="partner-avatar-file-input" class="btn btn-secondary btn-sm">更换TA的头像</label>
+                  <label for="partner-avatar-file-input" class="btn btn-secondary btn-sm">上传TA的照片</label>
                   <input id="partner-avatar-file-input" type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" />
-                  <span class="hint-text">自动压缩上传并实时同步</span>
+                  <span class="hint-text">或用下方单字生成TA的头像</span>
                 </div>
+              </div>
+              <div class="avatar-gen-box">
+                <div class="avatar-gen-row">
+                  <input id="partner-avatar-char-input" type="text" maxlength="2" class="avatar-char-input" placeholder="字" aria-label="输入TA的头像单字" />
+                  <div id="partner-avatar-color-swatches" class="avatar-swatches" role="radiogroup" aria-label="选择TA的头像底色">
+                    <button type="button" class="avatar-swatch active" data-partner-avatar-palette="slate" aria-label="雾霾蓝" title="雾霾蓝"></button>
+                    <button type="button" class="avatar-swatch" data-partner-avatar-palette="rose" aria-label="玫瑰粉" title="玫瑰粉"></button>
+                    <button type="button" class="avatar-swatch" data-partner-avatar-palette="gold" aria-label="香槟金" title="香槟金"></button>
+                    <button type="button" class="avatar-swatch" data-partner-avatar-palette="plum" aria-label="暮夜紫" title="暮夜紫"></button>
+                  </div>
+                  <button id="partner-generate-avatar-btn" type="button" class="btn btn-primary btn-sm">生成头像</button>
+                </div>
+                <span class="hint-text">留空将自动取TA昵称的第一个字</span>
               </div>
               <div class="field">
                 <label for="settings-partner-nickname">TA的昵称</label>
@@ -654,7 +681,7 @@
             <h3>关于与版本</h3>
             <div class="version-meta-row">
               <span class="hint-text">当前版本</span>
-              <span id="settings-version-badge" class="version-badge">v11.2</span>
+              <span id="settings-version-badge" class="version-badge">v11.3</span>
             </div>
             <p class="hint-text">添加到手机主屏幕后，可像原生 App 一样全屏打开。</p>
             <div class="about-actions">
@@ -667,7 +694,7 @@
       <footer class="site-footer">
         <span id="footer-space-name">奇奇怪怪小网站</span>
         <span aria-hidden="true">·</span>
-        <button id="footer-version-btn" type="button" class="footer-version-btn">v11.2 · 更新日志</button>
+        <button id="footer-version-btn" type="button" class="footer-version-btn">v11.3 · 更新日志</button>
       </footer>
     </main>
 
@@ -960,6 +987,6 @@
 
   <script src="supabase.min.js"></script>
   <script src="config.js?v=10.0"></script>
-  <script src="app.js?v=11.2"></script>
+  <script src="app.js?v=11.3"></script>
 </body>
 </html>

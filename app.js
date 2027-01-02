@@ -17,13 +17,24 @@
     : null;
 
   const BUCKET = cfg.STORAGE_BUCKET || 'couple-media';
-  const APP_VERSION = 'v11.2';
+  const APP_VERSION = 'v11.3';
   const ADMIN_USER_ID = 'e5bea047-5b09-48cd-b85e-f7527350ea12';
   let deferredInstallPrompt = null;
 
   const CHANGELOG_ITEMS = [
     {
+      version: 'v11.3',
+      releasedAt: '2027-01-02 17:17:16',
+      title: '加载文案优化、单字头像生成与全站对齐精修',
+      notes: [
+        '数据未加载完成时，主视觉卡片不再闪现「相伴 0 天」，改为温柔的「美好正在酝酿中...」',
+        '设置页新增「单字头像生成」：可输入任意单字（留空自动取昵称首字）+ 4 套色板一键生成上传，管理员也可为伴侣生成',
+        '全面修正浅色模式与全站文字、按钮的居中与换行对齐，更新日志精确到秒'
+      ]
+    },
+    {
       version: 'v11.2',
+      releasedAt: '2027-01-02 09:33:02',
       title: '日间模式全面修复、顶栏一键切换与 SE 小屏精修',
       notes: [
         '修复日间模式下主视觉卡片、底栏仍为黑色及天气/寄语卡片白字看不清的问题，建立完整日夜双模式色板',
@@ -33,26 +44,28 @@
     },
     {
       version: 'v11.1',
+      releasedAt: '2027-01-02 01:23:10',
       title: '严格对齐 Dark Romantic 效果图排版与间距',
       notes: [
         '重构顶栏：双行标题 + 在线状态点 + 右侧重叠双人头像与精简设置图标',
-        '重构主视觉卡片：左侧弯月星点、居中横向「相伴 321 天」、简洁倒计时胶囊与双人城市/昵称条',
+        '重构主视觉卡片：左侧弯月星点、居中横向「相伴天」、简洁倒计时胶囊与双人城市/昵称条',
         '重构双城天气（左右温度 + 斜线分隔）、今日寄语卡片与 2×2 横向统计卡（回忆/日记/本月打卡/想念）',
         '底部导航栏增加当前项玫瑰粉顶部指示线，精准调整间距不挤不散'
       ]
     },
     {
       version: 'v11.0',
+      releasedAt: '2027-01-02 01:06:58',
       title: 'Dark Romantic 暗夜浪漫主义全面视觉升级',
       notes: [
         '全新深紫黑底色（#100D18）配玫瑰粉（#E99BAE）与香槟金（#E7C58D）强调色，默认开启暗夜浪漫主题',
-        '重塑首页信息层级：克制夜空星月主视觉、两地天气与今日问候并列卡、横向原比例回忆墙、简洁日记列表',
         '底部导航精简为「首页 / 心情 / 数据 / 照片 / 我的」五项极简图标栏，完整保留全部 7 大功能模块与子切换',
         '保持零构建原生架构与低核显性能保护，无大面积持续模糊动画'
       ]
     },
     {
       version: 'v10.3.1',
+      releasedAt: '2027-01-01 16:51:00',
       title: 'iPhone SE 按钮对齐与周报海报间距修复',
       notes: [
         '修复弹窗关闭 × 与切换周 < > 按钮在 iPhone SE 上变形拉扁/不对齐的问题',
@@ -62,14 +75,16 @@
     },
     {
       version: 'v10.3',
+      releasedAt: '2027-01-01 14:37:00',
       title: '管理员修改伴侣资料与日志实时同步',
       notes: [
         '设置页新增「伴侣资料管理」（仅管理员可见），可直接替对方更换头像、昵称与所在城市',
-        '版本号与「更新日志」改为由当前版本动态同步显示，补全 v10.1～v10.3 更新记录'
+        '版本号与「更新日志」改为由当前版本动态同步显示'
       ]
     },
     {
       version: 'v10.2',
+      releasedAt: '2027-01-01 14:31:00',
       title: 'iPhone SE 状态栏与深色天数卡片修复',
       notes: [
         '修复 iOS 添加到主屏幕后顶部状态栏遮挡导航栏的问题',
@@ -78,6 +93,7 @@
     },
     {
       version: 'v10.1',
+      releasedAt: '2027-01-01 14:25:00',
       title: '低功耗 / 核显性能急救',
       notes: [
         '移除持续漂移的模糊极光球与大面积卡片冗余模糊，大幅降低 CPU/GPU 占用'
@@ -85,48 +101,12 @@
     },
     {
       version: 'v10.0',
+      releasedAt: '2027-01-01 14:11:00',
       title: '双人回顾海报、PWA 主屏幕与版本号',
       notes: [
-        '新增「双人数据回顾墙」，一键生成液态玻璃年度/累计海报图或复制文字版',
+        '新增「双人数据回顾墙」，一键生成年度/累计海报图或复制文字版',
         '支持 PWA「添加到主屏幕」，手机端全屏打开像原生双人 App 一样',
         '页脚与设置页新增版本号显示，并支持点击查看历次更新日志'
-      ]
-    },
-    {
-      version: 'v9.2',
-      title: '两地天气秒出与早晚缓存优化',
-      notes: [
-        '修复刷新首页时两地天气未立即初始化渲染的问题',
-        '改为每天固定早晚各刷新 1 次，极大节省高德 API 额度并支持断网保留上次数据'
-      ]
-    },
-    {
-      version: 'v9.0',
-      title: '性能优化与交互打磨',
-      notes: [
-        '去掉冗余嵌套毛玻璃模糊并开启 GPU 合成层，小屏滑动更丝滑',
-        '新增返回顶部按钮、记忆标签页、Esc 关闭弹窗与极简滚动条'
-      ]
-    },
-    {
-      version: 'v8.0',
-      title: '两地天气与温差小卡片',
-      notes: [
-        '支持高德天气 API（未填 Key 自动回退 Open-Meteo），实时显示两地温差与贴心提醒'
-      ]
-    },
-    {
-      version: 'v7.0',
-      title: '实时互动与默契升级',
-      notes: [
-        '新增实时状态小气泡、「我想你了」戳一戳飘爱心、双人每日一题与线上大转盘'
-      ]
-    },
-    {
-      version: 'v6.0',
-      title: '心情周报、深夜大胆与小屏修复',
-      notes: [
-        '新增导出心情周报海报图、「深夜大胆」游戏模式，彻底修复 iPhone SE 日历溢出'
       ]
     }
   ];
@@ -1012,6 +992,8 @@
     const diff = daysBetween(state.couple.start_date, todayStr);
     const totalDays = diff >= 0 ? diff + 1 : 0;
     $('home-days-count').textContent = totalDays;
+    if ($('home-days-loading')) $('home-days-loading').classList.add('hidden');
+    if ($('home-days-row')) $('home-days-row').classList.remove('hidden');
     $('home-start-date').textContent = state.couple.start_date;
     $('home-today-date').textContent = formatChineseDate(todayStr);
     $('home-greeting-text').textContent = state.couple.daily_greeting || '今天也要一起好好生活呀';
@@ -2141,6 +2123,79 @@
   }
 
 
+  const AVATAR_PALETTES = {
+    rose: ['#D97A94', '#A84E68', '#FFF8FA'],
+    gold: ['#DFB472', '#A87435', '#FFFBF2'],
+    plum: ['#5B4675', '#2E2140', '#F5EFF8'],
+    slate: ['#5C7899', '#384D6B', '#F2F6FB']
+  };
+
+  function generateLetterAvatarBlob(rawChar, paletteKey = 'rose') {
+    return new Promise((resolve, reject) => {
+      const charText = (rawChar || '我').trim().slice(0, 2);
+      const [c1, c2, fg] = AVATAR_PALETTES[paletteKey] || AVATAR_PALETTES.rose;
+      const size = 256;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const grad = ctx.createLinearGradient(0, 0, size, size);
+      grad.addColorStop(0, c1);
+      grad.addColorStop(1, c2);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, size, size);
+
+      // Subtle inner ring for refined finish
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.arc(size / 2, size / 2, size / 2 - 14, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = fg;
+      ctx.font = charText.length > 1
+        ? '600 84px "Inter", "PingFang SC", "Microsoft YaHei", sans-serif'
+        : '600 116px "Inter", "PingFang SC", "Microsoft YaHei", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(charText, size / 2, size / 2 + 4);
+
+      canvas.toBlob((blob) => {
+        if (blob) resolve(blob);
+        else reject(new Error('无法生成头像图片'));
+      }, 'image/png');
+    });
+  }
+
+  async function uploadGeneratedAvatarFor(userId, rawChar, paletteKey, fallbackName, isPartner = false) {
+    if (!supabaseClient || !state.coupleId) return;
+    const picked = (rawChar || '').trim() || (fallbackName || '我').trim().slice(0, 1) || '我';
+    showToast(isPartner ? '正在生成TA的头像...' : '正在生成专属头像...', 'info');
+    const blob = await generateLetterAvatarBlob(picked, paletteKey);
+    const path = `${state.coupleId}/avatars/${userId}_${Date.now()}.png`;
+    const { error: uploadErr } = await supabaseClient.storage
+      .from(BUCKET)
+      .upload(path, blob, { contentType: 'image/png', upsert: false });
+    if (uploadErr) throw uploadErr;
+
+    const oldProfile = getProfileById(userId);
+    const { error: updateErr } = await supabaseClient
+      .from('profiles')
+      .update({ avatar_path: path })
+      .eq('id', userId);
+    if (updateErr) {
+      throw new Error(updateErr.message?.includes('row-level security')
+        ? '请先在 Supabase 运行 supabase_add_admin_edit.sql 开启管理员权限'
+        : updateErr.message);
+    }
+
+    if (oldProfile?.avatar_path) {
+      await supabaseClient.storage.from(BUCKET).remove([oldProfile.avatar_path]);
+    }
+    showToast(isPartner ? 'TA的单字头像已更新' : '单字头像已更新', 'success');
+    await refreshSection('profiles');
+  }
+
   function openChangelogModal() {
     const list = $('changelog-list');
     if (list) {
@@ -2150,8 +2205,11 @@
         div.className = 'changelog-item';
         div.innerHTML = `
           <div class="changelog-head">
-            <span class="changelog-ver">${escapeHtml(item.version)}</span>
-            <span class="changelog-title">${escapeHtml(item.title)}</span>
+            <div class="changelog-head-main">
+              <span class="changelog-ver">${escapeHtml(item.version)}</span>
+              <span class="changelog-title">${escapeHtml(item.title)}</span>
+            </div>
+            ${item.releasedAt ? `<span class="changelog-time">${escapeHtml(item.releasedAt)}</span>` : ''}
           </div>
           <ul class="changelog-ul">
             ${item.notes.map((n) => `<li>${escapeHtml(n)}</li>`).join('')}
@@ -2626,6 +2684,7 @@
         adminCard.classList.remove('hidden');
         renderAvatarElement($('settings-partner-avatar-preview'), partnerProfile, 'TA');
         if ($('settings-partner-nickname')) $('settings-partner-nickname').value = partnerProfile.nickname || '';
+      if ($('partner-avatar-char-input') && partnerProfile.nickname) $('partner-avatar-char-input').placeholder = partnerProfile.nickname.trim().slice(0, 1);
         if ($('settings-partner-city')) $('settings-partner-city').value = partnerProfile.city_name || '';
       } else {
         adminCard.classList.add('hidden');
@@ -3547,6 +3606,48 @@
         showToast('头像更新失败：' + (err.message || '未知错误'), 'error');
       } finally {
         e.target.value = '';
+      }
+    });
+
+
+    let selectedMyAvatarPalette = 'rose';
+    let selectedPartnerAvatarPalette = 'slate';
+
+    document.querySelectorAll('[data-avatar-palette]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        selectedMyAvatarPalette = btn.dataset.avatarPalette;
+        document.querySelectorAll('[data-avatar-palette]').forEach((b) => b.classList.toggle('active', b === btn));
+      });
+    });
+
+    $('generate-avatar-btn')?.addEventListener('click', async () => {
+      try {
+        const myProfile = getProfileById(state.user.id);
+        const charVal = $('avatar-char-input')?.value || '';
+        const nickVal = $('settings-nickname')?.value || myProfile?.nickname || '我';
+        await uploadGeneratedAvatarFor(state.user.id, charVal, selectedMyAvatarPalette, nickVal, false);
+      } catch (err) {
+        showToast('生成头像失败：' + (err.message || '未知错误'), 'error');
+      }
+    });
+
+    document.querySelectorAll('[data-partner-avatar-palette]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        selectedPartnerAvatarPalette = btn.dataset.partnerAvatarPalette;
+        document.querySelectorAll('[data-partner-avatar-palette]').forEach((b) => b.classList.toggle('active', b === btn));
+      });
+    });
+
+    $('partner-generate-avatar-btn')?.addEventListener('click', async () => {
+      if (state.user?.id !== ADMIN_USER_ID) return;
+      const partnerProfile = state.profiles.find((p) => p.id !== state.user.id);
+      if (!partnerProfile) return;
+      try {
+        const charVal = $('partner-avatar-char-input')?.value || '';
+        const nickVal = $('settings-partner-nickname')?.value || partnerProfile?.nickname || 'TA';
+        await uploadGeneratedAvatarFor(partnerProfile.id, charVal, selectedPartnerAvatarPalette, nickVal, true);
+      } catch (err) {
+        showToast('生成TA的头像失败：' + (err.message || '未知错误'), 'error');
       }
     });
 
